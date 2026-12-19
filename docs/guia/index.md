@@ -68,7 +68,7 @@ Para superar el módulo profesional, el alumnado deberá demostrar el dominio pr
     - A partir de **UD5**, los proyectos y entregas deben pasar **`go vet ./...`** y **`go test -race ./...`** sin condiciones de carrera.
 
 !!! note "Ampliación (niveles Notable y Excelente)"
-    Contenidos como Docker *multi-stage* con `distroless`, columnas `BLOB`, *workflows* duraderos multi-paso (`workflow.Run`), diseño profundo de los 20 patrones de *System Design*, funciones de ventana SQL avanzadas (`RANK() OVER`), *mocks* complejos de colas/HTTP externos y documentación OpenAPI 3.1 completa forman parte de los niveles **Notable (7–8)** y **Excelente (9–10)** de las rúbricas.
+    Contenidos como Docker *multi-stage* con `distroless`, *workflows* duraderos multi-paso (`workflow.Run`), diseño profundo de los 20 patrones de *System Design*, funciones de ventana SQL avanzadas (`RANK() OVER`), *mocks* complejos de colas/HTTP externos y documentación OpenAPI 3.1 completa forman parte de los niveles **Notable (7–8)** y **Excelente (9–10)** de las rúbricas.
 
 ## Bibliografía recomendada
 
