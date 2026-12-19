@@ -6,7 +6,7 @@ hide:
 
 # Desarrollo Web en Entorno Servidor · Edición Go
 
-**2.º Curso · Ciclo Formativo de Grado Superior en Desarrollo de Aplicaciones Web (DAW)** · **Versión [`v0.1.0-alpha.2`](versiones.md)**
+**2.º Curso · Ciclo Formativo de Grado Superior en Desarrollo de Aplicaciones Web (DAW)** · **Versión [`v0.1.0-alpha.3`](versiones.md)**
 
 !!! info "Stack tecnológico del curso"
     Estos apuntes desarrollan el módulo **DWES (2.º DAW)** sobre **Go 1.27** (biblioteca estándar `net/http` + `html/template` sin framework en UD2–UD5) y **Laravel for Go (beta)** (en UD6–UD9). También están disponibles las ediciones en [PHP 8.6 + Laravel 13](https://migueltomasamat.github.io/materiales-dwes/) y [Rust 1.100 + Laravel for Rust](https://migueltomasamat.github.io/materiales-dwes-rust/).

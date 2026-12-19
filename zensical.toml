@@ -4,7 +4,7 @@ site_description = "Apuntes de Desarrollo Web en Entorno Servidor (2.º DAW) en 
 site_url = "https://migueltomasamat.github.io/materiales-dwes-go/"
 repo_url = "https://github.com/migueltomasamat/materiales-dwes-go"
 repo_name = "migueltomasamat/materiales-dwes-go"
-copyright = "Desarrollo Web en Entorno Servidor (Go · 2.º DAW) · Versión 0.1.0-alpha.2"
+copyright = "Desarrollo Web en Entorno Servidor (Go · 2.º DAW) · Versión 0.1.0-alpha.3"
 
 nav = [
     { "Inicio" = "index.md" },

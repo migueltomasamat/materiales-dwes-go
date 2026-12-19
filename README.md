@@ -1,4 +1,4 @@
-# DWES · Desarrollo Web en Entorno Servidor (Edición Go · `v0.1.0-alpha.2`)
+# DWES · Desarrollo Web en Entorno Servidor (Edición Go · `v0.1.0-alpha.3`)
 
 Apuntes públicos, boletines de ejercicios, rúbricas de evaluación (`RA1`–`RA9`) y proyectos reales en **Go 1.27** y **Laravel for Go `v0.4.0` (beta)** para **2.º DAW**, construidos con **Zensical** y desplegados en **GitHub Pages**.
 

@@ -2,6 +2,12 @@
 
 Este proyecto sigue [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
+## [0.1.0-alpha.3] - 2026-12-19
+
+### Añadido
+
+- **Contenidos mínimos exigibles (`docs/guia/index.md`):** tabla por unidad y RA (`UD1`–`UD9` / `RA1`–`RA9`), condiciones transversales mínimas de calidad y seguridad, y delimitación respecto a los contenidos de ampliación (niveles Notable y Excelente).
+
 ## [0.1.0-alpha.2] - 2026-12-19
 
 ### Cambiado

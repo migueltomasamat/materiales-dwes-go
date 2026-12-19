@@ -47,8 +47,28 @@ Adicionalmente, se emplearán pruebas objetivas y ejercicios autoconclusivos que
 
 ## Contenidos mínimos
 
-!!! note "Pendiente de concretar"
-    Apartado reservado para los contenidos mínimos exigibles del módulo.
+Para superar el módulo profesional, el alumnado deberá demostrar el dominio práctico de los siguientes contenidos mínimos (correspondientes al **Nivel 3 · Suficiente** de las [rúbricas de evaluación](resultados-aprendizaje/index.md)):
+
+| Unidad / RA | Contenidos mínimos exigibles |
+| :---: | :--- |
+| **UD1 · [RA1](resultados-aprendizaje/ra1.md)** *(2 %)* | Diferenciar ejecución en cliente y servidor, páginas estáticas frente a dinámicas (SSR vs. SPA) y arquitectura de 3 capas / MVC. Configurar el entorno de trabajo (**Go 1.27**, `go mod`, **GoLand**) y ejecutar una aplicación y sus pruebas desde consola (`go run`, `go test`). |
+| **UD2 · [RA2](resultados-aprendizaje/ra2.md)** *(10 %)* | Aplicar la sintaxis básica de Go (variables `:=`, tipos estáticos, *zero values*, punteros básicos `*T`/`&x`, operadores y ámbitos) y construir rutas HTTP sencillas con **`net/http` (`http.ServeMux`)** generando respuestas HTML dinámicas. |
+| **UD3 · [RA3](resultados-aprendizaje/ra3.md)** *(20 %)* | Utilizar estructuras de control (`if`/`switch`, `for`/`range`), ***slices* (`[]T`) y mapas (`map[K]V`)**, funciones, formularios web `GET`/`POST` (`r.URL.Query()`, `r.FormValue`) con redirección PRG, **manejo explícito de errores (`if err != nil`, sin descartar con `_` en rutas HTTP)**, serialización básica `encoding/json` (ocultando secretos con `json:"-"`) y plantillas `html/template` con auto-escape XSS. |
+| **UD4 · [RA5](resultados-aprendizaje/ra5.md)** *(10 %)* | Separar la presentación (`internal/web` + plantillas) de la lógica de negocio (`internal/domain`) y el acceso a datos (`internal/storage`) usando **`struct` con métodos**, visibilidad por mayúscula/`internal/`, composición mediante ***struct embedding***, **interfaces implícitas** y errores centinela (`errors.Is`). |
+| **UD5 · [RA4](resultados-aprendizaje/ra4.md)** *(15 %)* | Mantener el estado y la seguridad básica de una aplicación web: **cookies `HttpOnly`/`SameSite`**, sesiones en servidor protegidas frente a concurrencia con **`sync.RWMutex`**, autenticación con *hash* seguro (**Argon2id**, nunca contraseñas en texto plano), control de acceso por roles (`403 Forbidden`), depuración básica y verificación con **`go vet ./...`** y **`go test -race ./...`**. |
+| **UD6 · [RA6](resultados-aprendizaje/ra6.md)** *(10 %)* | Realizar un **CRUD completo y seguro** sobre base de datos relacional: sentencias preparadas (`?`) frente a inyección SQL y transacciones básicas en **`database/sql` + SQLite**; y en **Laravel for Go**, creación de migraciones *forward-only* (`migrations.All`), modelos (`model.Model`) y consultas filtradas con precarga **`.With(...)`** evitando consultas N+1. |
+| **UD7 · [RA8](resultados-aprendizaje/ra8.md)** *(8 %)* | Construir una funcionalidad web completa en **Laravel for Go** combinando rutas (`routes/web.go`), validación tipada de formularios (`r.Validate[T]()`), relaciones entre modelos, autenticación y políticas de autorización (`auth.Authorize`) e interfaz conectada con **Inertia v3 + React** (o vista servidor equivalente). |
+| **UD8 · [RA7](resultados-aprendizaje/ra7.md)** *(15 %)* | Diseñar, implementar y verificar una **API REST JSON** con códigos HTTP adecuados (`200`, `201`, `204`, `401`, `403`, `404`, `422`), autenticación *stateless* con token Bearer (`auth.Via`), consumo básico de un servicio web externo (`httpclient` o `fetch`) y pruebas automatizadas funcionales con **`laraveltest`**. |
+| **UD9 · [RA9](resultados-aprendizaje/ra9.md)** *(10 %)* | Aislar al menos una regla de negocio en dominio puro, generar una consulta agregada/analítica o combinar información procedente de un repositorio externo, y justificar medidas básicas de seguridad (OWASP Top 10: SQLi, XSS y control de acceso roto) y escalabilidad (índices SQL, caché, colas y *rate limiting*). |
+
+!!! info "Condiciones transversales mínimas"
+    - El código entregado debe **compilar** y respetar el formato oficial (`gofmt`).
+    - **Seguridad básica obligatoria:** prohibido concatenar SQL con entrada del usuario, almacenar contraseñas en texto plano, exponer secretos en JSON o subir credenciales reales al repositorio Git.
+    - A partir de **UD3**, los errores en rutas HTTP y operaciones de E/S se comprueban explícitamente (`if err != nil`).
+    - A partir de **UD5**, los proyectos y entregas deben pasar **`go vet ./...`** y **`go test -race ./...`** sin condiciones de carrera.
+
+!!! note "Ampliación (niveles Notable y Excelente)"
+    Contenidos como Docker *multi-stage* con `distroless`, columnas `BLOB`, *workflows* duraderos multi-paso (`workflow.Run`), diseño profundo de los 20 patrones de *System Design*, funciones de ventana SQL avanzadas (`RANK() OVER`), *mocks* complejos de colas/HTTP externos y documentación OpenAPI 3.1 completa forman parte de los niveles **Notable (7–8)** y **Excelente (9–10)** de las rúbricas.
 
 ## Bibliografía recomendada
 
