@@ -16,9 +16,12 @@ go env GOPATH       # directorio de módulos y herramientas
 !!! tip "Sin compilador C ni CMake"
     Tanto `netflix-go` (`modernc.org/sqlite`) como `inmobiliaria-laravel-go` (`go.laravel.com/db/sqlite` y `postgres`) compilan en **100 % Go puro**, sin necesidad de instalar CMake ni compiladores C/C++ en Windows, Linux o macOS.
 
-## 2. Comparativa de IDEs: JetBrains GoLand vs VS Code
+## 2. IDE principal de aula: JetBrains GoLand (y alternativa VS Code)
 
-| Criterio | JetBrains GoLand | Visual Studio Code |
+!!! info "Elección de IDE en el aula"
+    En clase utilizaremos **JetBrains GoLand** (licencia educativa gratuita con el correo del centro) para trabajar con un IDE especializado distinto a VS Code. **VS Code** con la extensión `golang.go` sigue siendo una alternativa válida y ligera para equipos con menos memoria RAM.
+
+| Criterio | JetBrains GoLand *(IDE principal de aula)* | Visual Studio Code *(alternativa ligera)* |
 | :--- | :--- | :--- |
 | **Licencia para alumnado** | Gratuita con correo educativo (JetBrains Education) | 100 % gratuito y abierto |
 | **Análisis de código** | Motor propio de JetBrains con refactorizaciones integradas | Extensión oficial **`Go`** (`golang.go` + servidor `gopls`) |

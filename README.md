@@ -1,4 +1,4 @@
-# DWES · Desarrollo Web en Entorno Servidor (Edición Go · `v0.1.0-alpha.1`)
+# DWES · Desarrollo Web en Entorno Servidor (Edición Go · `v0.1.0-alpha.2`)
 
 Apuntes públicos, boletines de ejercicios, rúbricas de evaluación (`RA1`–`RA9`) y proyectos reales en **Go 1.27** y **Laravel for Go `v0.4.0` (beta)** para **2.º DAW**, construidos con **Zensical** y desplegados en **GitHub Pages**.
 
@@ -9,7 +9,7 @@ Apuntes públicos, boletines de ejercicios, rúbricas de evaluación (`RA1`–`R
 
 ## Proyectos compilables incluidos (`proyectos-go/`)
 
-1. **[`proyectos-go/netflix-go/`](./proyectos-go/netflix-go/)** *(UD2–UD5 + arranque de UD6)* — Catálogo audiovisual en **Go 1.27 sin framework web** (`net/http`, `html/template`, `log/slog`, `sync.RWMutex`, Argon2id y `database/sql` + `modernc.org/sqlite` — **5/5 tests OK con `-race`**).
+1. **[`proyectos-go/netflix-go/`](./proyectos-go/netflix-go/)** *(UD2–UD5 + arranque de UD6)* — Catálogo audiovisual en **Go 1.27 sin framework web** (`net/http`, `html/template`, `log/slog`, `sync.RWMutex`, Argon2id y `database/sql` + `modernc.org/sqlite` — **6/6 tests OK con `-race`**).
 2. **[`proyectos-go/inmobiliaria-laravel-go/`](./proyectos-go/inmobiliaria-laravel-go/)** *(UD6–UD9)* — Portal inmobiliario **DAWmobiliaria** sobre **Laravel for Go `v0.4.0` (beta)** (`sqlite.Driver` en memoria en tests + `postgres.Driver` en producción, `model.Query[T]()`, `r.Validate[T]()`, `auth.Via`, `auth.Ability`, `jobs`, `workflows`, consulta BI y `laraveltest` — **8/8 tests OK con `-race`**).
 
 ## Desarrollo local

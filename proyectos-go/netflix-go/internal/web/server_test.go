@@ -109,6 +109,53 @@ func TestAutenticacionArgon2idYSesionConRoles(t *testing.T) {
 	}
 }
 
+func TestCrearPeliculaRechazaEnterosYGeneroInvalidos(t *testing.T) {
+	almacen := storage.NuevoAlmacenDemo()
+	srv := web.NuevoServidor(almacen)
+
+	_, sesionAdmin, err := almacen.Autenticar("admin@netflix-dwes.local", "Admin2026!")
+	if err != nil {
+		t.Fatalf("login admin falló: %v", err)
+	}
+
+	casos := []struct {
+		nombre string
+		form   url.Values
+	}{
+		{
+			nombre: "anio no numérico",
+			form: url.Values{
+				"titulo": {"Prueba"}, "director": {"Dir"}, "genero": {"scifi"}, "anio": {"dosmil"}, "duracion": {"110"},
+			},
+		},
+		{
+			nombre: "duracion negativa",
+			form: url.Values{
+				"titulo": {"Prueba"}, "director": {"Dir"}, "genero": {"scifi"}, "anio": {"2024"}, "duracion": {"-10"},
+			},
+		},
+		{
+			nombre: "genero inválido",
+			form: url.Values{
+				"titulo": {"Prueba"}, "director": {"Dir"}, "genero": {"invalido"}, "anio": {"2024"}, "duracion": {"110"},
+			},
+		},
+	}
+
+	for _, tc := range casos {
+		t.Run(tc.nombre, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/peliculas", strings.NewReader(tc.form.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			req.AddCookie(&http.Cookie{Name: web.CookieSesion, Value: sesionAdmin.ID})
+			rec := httptest.NewRecorder()
+			srv.ServeHTTP(rec, req)
+			if rec.Code != http.StatusUnprocessableEntity {
+				t.Fatalf("caso %q esperaba 422, obtuvo %d", tc.nombre, rec.Code)
+			}
+		})
+	}
+}
+
 func TestPlantillasHtmlTemplateAutoEscapeXSS(t *testing.T) {
 	almacen := storage.NuevoAlmacenDemo()
 	_, err := almacen.AgregarPelicula("<script>alert(1)</script>", "Demo", domain.GeneroDrama, domain.ClasificacionTP, 2025, 90, "XSS")

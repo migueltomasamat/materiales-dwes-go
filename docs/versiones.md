@@ -7,10 +7,15 @@ hide:
 
 Los apuntes de **Desarrollo Web en Entorno Servidor (Edición Go · 2.º DAW)** siguen [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
-- **Versión actual:** **`v0.1.0-alpha.1`** *(19 de diciembre de 2026)* — **Go 1.27** y **Laravel for Go `v0.4.0` (beta)**.
+- **Versión actual:** **`v0.1.0-alpha.2`** *(19 de diciembre de 2026)* — **Go 1.27** y **Laravel for Go `v0.4.0` (beta)**.
 - **Otras ediciones del módulo:** [PHP 8.6 + Laravel 13 (`v1.0.0`)](https://migueltomasamat.github.io/materiales-dwes/) · [Rust 1.100 + Laravel for Rust](https://migueltomasamat.github.io/materiales-dwes-rust/).
 
 ## Historial de publicaciones
+
+### `v0.1.0-alpha.2` — 19 de diciembre de 2026
+
+- **Validación estricta en `netflix-go` (`6/6` tests con `-race`):** eliminados los descartes de error `_` en `handleCrearPelicula` (`anio`, `duracion` y `genero` devuelven `422 Unprocessable Entity`), añadido `TestCrearPeliculaRechazaEnterosYGeneroInvalidos` y actualizado el boletín de UD3.
+- **JetBrains GoLand como IDE principal de aula:** actualizados UD1, el manual de instalación y las pruebas objetivas (incluyendo exámenes *offline* con `go mod vendor`), manteniendo VS Code como alternativa ligera.
 
 ### `v0.1.0-alpha.1` — 19 de diciembre de 2026
 

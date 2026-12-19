@@ -2,6 +2,14 @@
 
 Este proyecto sigue [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
+## [0.1.0-alpha.2] - 2026-12-19
+
+### Cambiado
+
+- **Validación estricta sin `_` en `netflix-go` (`internal/web/server.go`):** sustituidos `anio, _ := strconv.Atoi(...)` y `duracion, _ := strconv.Atoi(...)` por comprobaciones explícitas `if err != nil` y validación de `genero` respondiendo `422 Unprocessable Entity`, acompañado de `TestCrearPeliculaRechazaEnterosYGeneroInvalidos` (**6/6 tests OK con `-race`**) y ajuste del ejercicio 7 del boletín UD3.
+- **IDE principal de aula — JetBrains GoLand:** actualizados `UD1`, el manual de instalación (`instalacion-go-goland-vscode.md`) y `pruebas-objetivas.md` para establecer **GoLand** (licencia educativa gratuita) como IDE principal del módulo —ofreciendo al alumnado una alternativa profesional a VS Code— y detallar los exámenes *offline* con `go mod vendor`.
+- **Revisión docente cerrada:** registradas las 6 decisiones pedagógicas cerradas en `DUDAS_IMPLEMENTACION_GO.md` (raíz privada del repositorio, sin publicar en `docs/`).
+
 ## [0.1.0-alpha.1] - 2026-12-19
 
 ### Añadido

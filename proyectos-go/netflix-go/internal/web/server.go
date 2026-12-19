@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"netflix-go/internal/domain"
 	"netflix-go/internal/storage"
@@ -169,12 +170,33 @@ func (s *Server) handleCrearPelicula(w http.ResponseWriter, r *http.Request) {
 	}
 	genero, ok := domain.ParseGenero(r.FormValue("genero"))
 	if !ok {
-		genero = domain.GeneroDrama
+		s.render(w, http.StatusUnprocessableEntity, "mensaje", vistaDatos{
+			Titulo:  "Error de validación",
+			Usuario: usuario,
+			Mensaje: "El género indicado no es válido.",
+		})
+		return
 	}
-	anio, _ := strconv.Atoi(r.FormValue("anio"))
-	duracion, _ := strconv.Atoi(r.FormValue("duracion"))
+	anio, err := strconv.Atoi(strings.TrimSpace(r.FormValue("anio")))
+	if err != nil {
+		s.render(w, http.StatusUnprocessableEntity, "mensaje", vistaDatos{
+			Titulo:  "Error de validación",
+			Usuario: usuario,
+			Mensaje: "El año debe ser un número entero válido.",
+		})
+		return
+	}
+	duracion, err := strconv.Atoi(strings.TrimSpace(r.FormValue("duracion")))
+	if err != nil || duracion <= 0 {
+		s.render(w, http.StatusUnprocessableEntity, "mensaje", vistaDatos{
+			Titulo:  "Error de validación",
+			Usuario: usuario,
+			Mensaje: "La duración debe ser un entero positivo en minutos.",
+		})
+		return
+	}
 
-	_, err := s.almacen.AgregarPelicula(
+	_, err = s.almacen.AgregarPelicula(
 		r.FormValue("titulo"),
 		r.FormValue("director"),
 		genero,

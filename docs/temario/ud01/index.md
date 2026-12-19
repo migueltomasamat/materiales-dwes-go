@@ -186,16 +186,19 @@ go install golang.org/x/tools/gopls@latest
 go install github.com/go-delve/delve/cmd/dlv@latest
 ```
 
-### Comparativa de IDEs: GoLand vs. VS Code
+### Comparativa de IDEs: GoLand (IDE de aula) vs. VS Code
 
-=== "GoLand (JetBrains)"
+!!! info "IDE principal del módulo: JetBrains GoLand"
+    En este módulo utilizaremos **GoLand** como entorno principal en el aula (con licencia educativa gratuita de JetBrains) para que conozcas un IDE profesional alternativo a VS Code, con refactorización profunda de interfaces implícitas, depurador Delve integrado y herramientas SQL/HTTP de serie. Si trabajas en un equipo con poca RAM o prefieres un editor ligero en casa, puedes usar igualmente **VS Code + `golang.go`**.
 
-    - **Perfil ideal:** si ya vienes de **IntelliJ IDEA** en 1.º DAW, los atajos, refactorizaciones, visor de tests y depurador visual son prácticamente idénticos.
-    - **Ventajas clave:** análisis estático avanzado integrado, soporte nativo de **Delve** sin configuración manual, navegación profunda de interfaces implícitas (*Find Implementations*), gestor de bases de datos y Docker integrados.
+=== "GoLand (JetBrains · IDE de aula)"
+
+    - **Perfil ideal:** entorno elegido para clase; si ya vienes de **IntelliJ IDEA** en 1.º DAW, los atajos, refactorizaciones, visor de tests y depurador visual son prácticamente idénticos.
+    - **Ventajas clave:** análisis estático avanzado integrado, soporte nativo de **Delve** sin configuración manual, navegación profunda de interfaces implícitas (*Find Implementations*), gestor de bases de datos y cliente HTTP integrados.
     - **Licencia:** gratuita para estudiantes y profesorado mediante **JetBrains Educational License** (correo del centro) y también disponible para uso no comercial.
-    - **Puesta en marcha:** abre directamente la carpeta `proyectos-go/netflix-go` (donde está `go.mod`). GoLand detecta el SDK de Go 1.27 automáticamente.
+    - **Puesta en marcha:** abre directamente la carpeta `proyectos-go/netflix-go` (donde está `go.mod`). GoLand detecta el SDK de Go 1.27 automáticamente y activa `gofmt` al guardar en *Settings → Tools → Actions on Save*.
 
-=== "VS Code + gopls + Delve"
+=== "VS Code + gopls + Delve (alternativa ligera)"
 
     - **Perfil ideal:** entorno ligero, multiplataforma y 100 % código abierto que ya conoces del desarrollo *front-end* (HTML/CSS/JS).
     - **Extensión imprescindible:** instala **Go** (`golang.go`, mantenida por el equipo oficial de Go).
@@ -280,6 +283,8 @@ Salida real esperada en un entorno Go 1.27 correctamente configurado:
 2026/12/19 18:16:04 INFO peticion_http method=POST path=/peliculas
 2026/12/19 18:16:04 INFO peticion_http method=POST path=/peliculas
 --- PASS: TestAutenticacionArgon2idYSesionConRoles (0.50s)
+=== RUN   TestCrearPeliculaRechazaEnterosYGeneroInvalidos
+--- PASS: TestCrearPeliculaRechazaEnterosYGeneroInvalidos (0.14s)
 === RUN   TestPlantillasHtmlTemplateAutoEscapeXSS
 2026/12/19 18:16:04 INFO peticion_http method=GET path=/
 --- PASS: TestPlantillasHtmlTemplateAutoEscapeXSS (0.14s)
