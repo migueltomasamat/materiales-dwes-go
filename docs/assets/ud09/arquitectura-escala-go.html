@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Arquitectura a escala de DAWmobiliaria en Go</title>
+<style>
+  :root{
+    --bg:#ffffff; --panel:#f8fafc; --card:#ffffff; --ink:#0f172a; --muted:#475569;
+    --line:#cbd5e1; --accent:#0e7490; --accent-soft:#ecfeff; --ok:#15803d; --ok-bg:#dcfce7; --ok-fg:#14532d;
+    --tag-bg:#e2e8f0;
+  }
+  [data-theme="dark"]{
+    --bg:#0f172a; --panel:#1e293b; --card:#0b1220; --ink:#f1f5f9; --muted:#94a3b8;
+    --line:#334155; --accent:#22d3ee; --accent-soft:#083344; --ok:#4ade80; --ok-bg:#86efac; --ok-fg:#052e16;
+    --tag-bg:#1e293b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;max-width:980px;margin:0 auto}
+  .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .title{font-weight:800;font-size:1rem}
+  .sub{font-size:.82rem;color:var(--muted)}
+  .controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:.8rem;font-weight:600;cursor:pointer}
+  button.play{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok)}
+  button.active{background:var(--accent);color:#042f2e;border-color:var(--accent)}
+  [data-theme="light"] button.active{color:#fff}
+  .layers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+  @media(max-width:780px){.layers{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:480px){.layers{grid-template-columns:1fr}}
+  .layer{border:2px solid var(--line);border-radius:12px;background:var(--card);padding:11px;opacity:.55;transition:all .25s}
+  .layer.lit{opacity:1;border-color:var(--accent);background:var(--accent-soft);transform:translateY(-2px)}
+  .layer h3{margin:0 0 6px;font-size:.86rem}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+  .tag{font-size:.69rem;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--tag-bg);color:var(--ink)}
+  .layer p{margin:0;font-size:.76rem;color:var(--muted);line-height:1.4}
+  .detail{border-left:4px solid var(--accent);background:var(--card);border-radius:0 10px 10px 0;padding:12px 14px;font-size:.85rem;line-height:1.5}
+  .foot{display:flex;justify-content:space-between;margin-top:10px;font-size:.78rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="top">
+    <div>
+      <div class="title">Arquitectura a escala y diseño de sistemas en Go (UD9 · DAWmobiliaria)</div>
+      <div class="sub">Borde, réplicas sin estado, núcleo DDD + colas/workflows duraderos, datos BI y observabilidad</div>
+    </div>
+    <div class="controls">
+      <button class="play" id="btnPlay" type="button">▶ Play</button>
+      <button data-step="0" class="active" type="button">1. Borde + Caché</button>
+      <button data-step="1" type="button">2. App Go + DDD</button>
+      <button data-step="2" type="button">3. Colas + Workflows</button>
+      <button data-step="3" type="button">4. SQL BI + OTel</button>
+      <button id="btnReset" type="button">Reiniciar</button>
+    </div>
+  </div>
+  <div class="layers">
+    <div class="layer lit" id="l0">
+      <h3>1. Borde y tráfico</h3>
+      <div class="tags"><span class="tag">DNS</span><span class="tag">CDN</span><span class="tag">LB</span><span class="tag">Rate Limit</span></div>
+      <p>Reparte peticiones entre réplicas Go, sirve fotos estáticas desde CDN y frena abusos con <code>ThrottlePerMinute</code>.</p>
+    </div>
+    <div class="layer" id="l1">
+      <h3>2. Réplicas Go + DDD</h3>
+      <div class="tags"><span class="tag">Stateless</span><span class="tag">Hexagonal</span><span class="tag">DDD</span></div>
+      <p>Binarios estáticos en contenedores escalando en horizontal; invariantes aisladas en <code>domain/catastro.go</code>.</p>
+    </div>
+    <div class="layer" id="l2">
+      <h3>3. Procesos asíncronos</h3>
+      <div class="tags"><span class="tag">Queue</span><span class="tag">Workflow</span><span class="tag">Idempotencia</span></div>
+      <p><code>jobs.SincronizarCatastro</code> y <code>workflows.PublicarInmueble</code> con <code>run.Step</code> + reintentos seguros.</p>
+    </div>
+    <div class="layer" id="l3">
+      <h3>4. Datos, BI y OTel</h3>
+      <div class="tags"><span class="tag">PostgreSQL</span><span class="tag">Redis</span><span class="tag">CTE + RANK</span><span class="tag">OTel</span></div>
+      <p>Índices, réplicas de lectura, BI analítico en <code>/api/bi/mercado</code>, <code>log/slog</code>, trazas OTel y sonda <code>/up</code>.</p>
+    </div>
+  </div>
+  <div class="detail" id="detail"></div>
+  <div class="foot">
+    <span>De un monolito modular en Go a producción observable: escalar solo donde las métricas demuestran cuello de botella.</span>
+    <span id="stepLabel">Paso 1 / 4</span>
+  </div>
+</div>
+<script>
+const STEPS = [
+  "<strong>1. Borde (DNS, CDN, Balanceo y Rate Limiting):</strong> el tráfico llega al balanceador HTTP que reparte carga entre varias réplicas del binario Go. Las fotos de viviendas salen desde CDN, el catálogo caliente desde Redis y <code>middleware.ThrottlePerMinute(60)</code> protege la API contra picos o scraping.",
+  "<strong>2. Núcleo Hexagonal y DDD en réplicas sin estado:</strong> las sesiones viven fuera de la memoria local para poder añadir o retirar réplicas sin perder usuarios. Las reglas de negocio puras (<code>domain.NuevaReferenciaCatastral</code>, <code>PrecioPorMetroCuadrado</code>) no importan ni HTTP ni SQL y se testean en microsegundos.",
+  "<strong>3. Colas, Workflows duraderos e idempotencia:</strong> las integraciones lentas o con fallos de red salen del hilo HTTP hacia <code>jobs.SincronizarCatastro</code> (con <code>httpclient.Timeout</code> y circuit breaker) y <code>workflows.PublicarInmueble</code> (<code>run.Step</code> / <code>run.Do</code>) usando claves idempotentes.",
+  "<strong>4. Persistencia, BI analítico y Observabilidad:</strong> PostgreSQL sirve lecturas indexadas (verificadas con <code>EXPLAIN ANALYZE</code>) y consultas BI con CTE + <code>RANK() OVER</code> (<code>/api/bi/mercado</code>). Los tres pilares (<code>log/slog</code> estructurado, métricas y trazas OpenTelemetry + <code>/up</code>) permiten diagnosticar latencias p99."
+];
+let cur = 0, timer = null;
+const id = new URLSearchParams(location.search).get("id") || "arquitectura-escala-go";
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sendHeight(){
+  const h = Math.ceil(document.getElementById("root").getBoundingClientRect().height + 28);
+  parent.postMessage({ type:"anatomy-resize", id, height:h }, "*");
+}
+function render(i){
+  cur = i;
+  for(let k=0;k<4;k++) document.getElementById("l"+k).classList.toggle("lit", k===i);
+  document.getElementById("detail").innerHTML = STEPS[i];
+  document.getElementById("stepLabel").textContent = `Paso ${i+1} / 4`;
+  document.querySelectorAll("button[data-step]").forEach(b=>b.classList.toggle("active", Number(b.dataset.step)===i));
+  sendHeight();
+}
+function stopPlay(){ if(timer){ clearInterval(timer); timer=null; document.getElementById("btnPlay").textContent="▶ Play"; } }
+document.querySelectorAll("button[data-step]").forEach(b=>b.addEventListener("click", ()=>{ stopPlay(); render(Number(b.dataset.step)); }));
+document.getElementById("btnReset").addEventListener("click", ()=>{ stopPlay(); render(0); });
+document.getElementById("btnPlay").addEventListener("click", ()=>{
+  if(timer){ stopPlay(); return; }
+  document.getElementById("btnPlay").textContent = "⏸ Pausa";
+  if(cur === 3) render(0);
+  timer = setInterval(()=>{ if(cur < 3) render(cur+1); else stopPlay(); }, reduced ? 800 : 2000);
+});
+window.addEventListener("message", e=>{
+  if(e.data && e.data.type === "anatomy-theme"){
+    document.documentElement.dataset.theme = e.data.theme === "dark" ? "dark" : "light";
+    sendHeight();
+  }
+});
+new ResizeObserver(sendHeight).observe(document.getElementById("root"));
+render(0);
+</script>
+</body>
+</html>

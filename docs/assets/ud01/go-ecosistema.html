@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ecosistema Go 1.27 para desarrollo web servidor</title>
+<style>
+  :root{
+    --bg:#ffffff; --panel:#f8fafc; --card:#ffffff; --ink:#0f172a; --muted:#475569;
+    --line:#cbd5e1; --accent:#0e7490; --accent-soft:#cffafe;
+    --ok:#15803d; --ok-bg:#dcfce7; --ok-fg:#14532d;
+  }
+  [data-theme="dark"]{
+    --bg:#0f172a; --panel:#1e293b; --card:#0b1220; --ink:#f1f5f9; --muted:#94a3b8;
+    --line:#334155; --accent:#22d3ee; --accent-soft:#164e63;
+    --ok:#4ade80; --ok-bg:#86efac; --ok-fg:#052e16;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;max-width:980px;margin:0 auto}
+  .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .title{font-weight:800;font-size:1rem}
+  .sub{font-size:.82rem;color:var(--muted)}
+  .controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 11px;font-size:.82rem;font-weight:600;cursor:pointer}
+  button.play{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok)}
+  button.active{background:var(--accent);color:#042f2e;border-color:var(--accent)}
+  [data-theme="light"] button.active{color:#fff}
+  .stage{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 14px}
+  @media(max-width:740px){.stage{grid-template-columns:repeat(2,1fr)}}
+  .box{border:2px solid var(--line);border-radius:12px;background:var(--card);padding:12px;opacity:.55;transition:all .25s}
+  .box.lit{opacity:1;border-color:var(--accent);transform:translateY(-2px)}
+  .badge{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);margin-bottom:6px}
+  .box h3{margin:0 0 6px;font-size:.9rem}
+  .box p{margin:0;font-size:.79rem;color:var(--muted);line-height:1.4}
+  .pill-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .pill{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.72rem;padding:2px 6px;border-radius:6px;background:var(--panel);border:1px solid var(--line)}
+  .detail{border-left:4px solid var(--accent);background:var(--card);border-radius:0 10px 10px 0;padding:12px 14px;font-size:.85rem;line-height:1.5}
+  .footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:.78rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="top">
+    <div>
+      <div class="title">Ecosistema Go 1.27 en Entorno Servidor</div>
+      <div class="sub">Compilación en segundos, binario único estático y biblioteca estándar completa</div>
+    </div>
+    <div class="controls">
+      <button class="play" id="btnPlay" type="button">▶ Play</button>
+      <button data-step="0" class="active" type="button">1. Toolchain</button>
+      <button data-step="1" type="button">2. Stdlib Web</button>
+      <button data-step="2" type="button">3. Goroutines</button>
+      <button data-step="3" type="button">4. Laravel Go</button>
+      <button id="btnReset" type="button">Reiniciar</button>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="box lit" id="c0"><span class="badge">Fase 1 · Herramientas</span><h3>go build · gofmt · go vet</h3><p>Un único comando oficial para compilar, formatear, auditar, testear y gestionar módulos.</p><div class="pill-row"><span class="pill">Go 1.27</span><span class="pill">go.mod</span><span class="pill">-race</span></div></div>
+    <div class="box" id="c1"><span class="badge">Fase 2 · Sin framework</span><h3>net/http + html/template</h3><p>Servidor HTTP concurrente, plantillas anti-XSS, `log/slog` y `database/sql` ya incluidos de serie.</p><div class="pill-row"><span class="pill">netflix-go</span><span class="pill">httptest</span><span class="pill">embed</span></div></div>
+    <div class="box" id="c2"><span class="badge">Fase 3 · Concurrencia</span><h3>Goroutines + Context</h3><p>Código síncrono fácil de leer sobre miles de goroutines ligeras (~2 KB) y cancelación propagada.</p><div class="pill-row"><span class="pill">go fn()</span><span class="pill">RWMutex</span><span class="pill">context</span></div></div>
+    <div class="box" id="c3"><span class="badge">Fase 4 · Full-Stack</span><h3>Laravel for Go v0.4</h3><p>Modelos genéricos `model.Query[T]`, `r.Validate[T]`, `auth.Via`, Inertia v3, colas y workflows.</p><div class="pill-row"><span class="pill">go.laravel.com</span><span class="pill">SQLite puro</span><span class="pill">laraveltest</span></div></div>
+  </div>
+  <div class="detail" id="detail"></div>
+  <div class="footer">
+    <span>Ventaja en aula: Go compila en ~1 s sin CMake ni compilador C, con recolector de basura rápido.</span>
+    <span id="stepLabel">Paso 1 / 4</span>
+  </div>
+</div>
+<script>
+const STEPS = [
+  "<strong>1. Cadena de herramientas integrada:</strong> <code>go build</code> genera un único binario nativo; <code>gofmt</code> unifica el estilo en toda la clase; <code>go vet</code> y <code>go test -race</code> detectan errores y carreras de datos.",
+  "<strong>2. Biblioteca estándar autosuficiente (UD2–UD5):</strong> en <code>netflix-go</code> construimos un servidor completo sin framework usando solo <code>net/http</code>, <code>html/template</code> (auto-escape XSS) y <code>database/sql</code>.",
+  "<strong>3. Concurrencia transparente:</strong> cada petición en <code>net/http</code> corre automáticamente en su propia <em>goroutine</em>. Con <code>sync.RWMutex</code> y <code>context.Context</code> coordinamos estado y timeouts sin sintaxis <code>async/await</code>.",
+  "<strong>4. Laravel for Go v0.4 (beta) en UD6–UD9:</strong> sobre <code>net/http</code> añade migraciones <em>forward-only</em>, <code>model.Query[T]()</code>, <code>r.Validate[T]()</code>, políticas, Inertia v3 + React, colas y <em>workflows</em> duraderos."
+];
+let cur = 0, timer = null;
+const id = new URLSearchParams(location.search).get("id") || "go-ecosistema";
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sendHeight(){
+  const h = Math.ceil(document.getElementById("root").getBoundingClientRect().height + 28);
+  parent.postMessage({ type:"anatomy-resize", id, height:h }, "*");
+}
+function render(i){
+  cur = i;
+  for(let k=0;k<4;k++) document.getElementById("c"+k).classList.toggle("lit", k===i);
+  document.getElementById("detail").innerHTML = STEPS[i];
+  document.getElementById("stepLabel").textContent = `Paso ${i+1} / 4`;
+  document.querySelectorAll("button[data-step]").forEach(b=>b.classList.toggle("active", Number(b.dataset.step)===i));
+  sendHeight();
+}
+function stopPlay(){ if(timer){ clearInterval(timer); timer=null; document.getElementById("btnPlay").textContent="▶ Play"; } }
+document.querySelectorAll("button[data-step]").forEach(b=>b.addEventListener("click", ()=>{ stopPlay(); render(Number(b.dataset.step)); }));
+document.getElementById("btnReset").addEventListener("click", ()=>{ stopPlay(); render(0); });
+document.getElementById("btnPlay").addEventListener("click", ()=>{
+  if(timer){ stopPlay(); return; }
+  document.getElementById("btnPlay").textContent = "⏸ Pausa";
+  if(cur === 3) render(0);
+  timer = setInterval(()=>{ if(cur < 3) render(cur+1); else stopPlay(); }, reduced ? 800 : 2000);
+});
+window.addEventListener("message", e=>{
+  if(e.data && e.data.type === "anatomy-theme"){
+    document.documentElement.dataset.theme = e.data.theme === "dark" ? "dark" : "light";
+    sendHeight();
+  }
+});
+new ResizeObserver(sendHeight).observe(document.getElementById("root"));
+render(0);
+</script>
+</body>
+</html>

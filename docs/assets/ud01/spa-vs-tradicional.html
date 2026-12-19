@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Arquitectura tradicional vs. Single Page Application (SPA)</title>
+<style>
+  :root {
+    --ease-std: cubic-bezier(0.2, 0, 0, 1);
+    --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --line: #cbd5e1;
+
+    --mpa: #d97706;
+    --mpa-soft: rgba(217, 119, 6, 0.12);
+    --spa: #2563eb;
+    --spa-soft: rgba(37, 99, 235, 0.11);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --line: #3b4252;
+
+    --mpa: #f59e0b;
+    --mpa-soft: rgba(245, 158, 11, 0.15);
+    --spa: #60a5fa;
+    --spa-soft: rgba(96, 165, 250, 0.15);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.15);
+    --ok-fg: #052e16;
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .fig-title {
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--fg);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .act-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 180ms var(--ease-std), color 180ms var(--ease-std), background-color 180ms var(--ease-std), transform 140ms var(--ease-std);
+  }
+
+  .act-btn:hover { border-color: var(--spa); color: var(--fg); }
+  .act-btn:active { transform: scale(0.96); }
+
+  .act-btn[aria-pressed="true"] {
+    background: var(--spa);
+    border-color: var(--spa);
+    color: #ffffff;
+  }
+
+  .act-btn.replay {
+    background: var(--card);
+    color: var(--fg);
+  }
+
+  .act-btn.play-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+
+  .act-btn.play-all:hover {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .act-btn.play-all[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+
+  .act-btn.play-all svg {
+    width: 11px;
+    height: 11px;
+    fill: currentColor;
+    flex-shrink: 0;
+  }
+
+  /* Two-column comparison stage */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    padding: 22px 20px;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: border-color 260ms var(--ease-std);
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .panel-title {
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+
+  .pill.mpa { background: var(--mpa-soft); color: var(--mpa); }
+  .pill.spa { background: var(--spa-soft); color: var(--spa); }
+  .pill.ok  { background: var(--ok-soft);  color: var(--ok); }
+
+  /* Mini browser mockup inside each panel */
+  .browser {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    overflow: hidden;
+    transition: opacity 220ms var(--ease-std), transform 260ms var(--ease-emph);
+  }
+
+  .browser.reloading {
+    animation: pageReload 680ms var(--ease-std);
+  }
+
+  @keyframes pageReload {
+    0%   { opacity: 1; transform: scale(1); }
+    30%  { opacity: 0.22; transform: scale(0.985); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  .b-chrome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    background: var(--pill-bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dots {
+    display: flex;
+    gap: 4px;
+  }
+
+  .dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--line);
+    display: block;
+  }
+
+  .url-bar {
+    flex: 1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 7px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .reload-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .reload-badge.full { background: var(--mpa-soft); color: var(--mpa); }
+  .reload-badge.none { background: var(--ok-soft);  color: var(--ok); }
+
+  .b-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  .b-nav-links {
+    display: flex;
+    gap: 8px;
+  }
+
+  .b-nav-links span {
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: background-color 220ms var(--ease-std), color 220ms var(--ease-std);
+  }
+
+  .b-nav-links span.active-mpa {
+    background: var(--mpa-soft);
+    color: var(--mpa);
+    font-weight: 600;
+  }
+
+  .b-nav-links span.active-spa {
+    background: var(--spa-soft);
+    color: var(--spa);
+    font-weight: 600;
+  }
+
+  .b-body {
+    padding: 12px;
+    min-height: 82px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .b-body-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: opacity 240ms var(--ease-std), transform 280ms var(--ease-emph);
+  }
+
+  .b-body-inner.swap {
+    animation: domSwap 340ms var(--ease-emph);
+  }
+
+  @keyframes domSwap {
+    0%   { opacity: 0.2; transform: translateY(6px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  .view-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--fg);
+  }
+
+  .view-meta {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  /* Network lane between Browser and Server */
+  .net-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .endpoint {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .lanes {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 0;
+  }
+
+  .wire {
+    position: relative;
+    height: 2px;
+    background: var(--line);
+    border-radius: 2px;
+  }
+
+  .wire::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    width: 7px;
+    height: 7px;
+    border-top: 2px solid var(--line);
+    border-right: 2px solid var(--line);
+  }
+
+  .wire.fwd::after { right: 0; transform: rotate(45deg); }
+  .wire.rev::after { left: 0; transform: rotate(-135deg); }
+
+  .wire.lit-mpa { background: var(--mpa); }
+  .wire.lit-mpa::after { border-color: var(--mpa); }
+  .wire.lit-spa { background: var(--spa); }
+  .wire.lit-spa::after { border-color: var(--spa); }
+  .wire.lit-ok  { background: var(--ok); }
+  .wire.lit-ok::after { border-color: var(--ok); }
+
+  .capsule {
+    position: absolute;
+    top: 50%;
+    left: 14%;
+    transform: translate(-50%, -50%) scale(0.9);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    color: #ffffff;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: left 580ms var(--ease-std), opacity 180ms var(--ease-std), transform 220ms var(--ease-emph);
+  }
+
+  .capsule.mpa { background: var(--mpa); }
+  .capsule.spa { background: var(--spa); }
+  .capsule.ok  { background: var(--ok); }
+  .capsule.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  /* Payload size & summary bar */
+  .metrics {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .size-bar {
+    flex: 1;
+    height: 5px;
+    border-radius: 99px;
+    background: var(--pill-bg);
+    overflow: hidden;
+  }
+
+  .size-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    transition: width 420ms var(--ease-emph);
+  }
+
+  .size-fill.mpa { background: var(--mpa); }
+  .size-fill.spa { background: var(--spa); }
+
+  .size-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--fg);
+    white-space: nowrap;
+  }
+
+  /* Footer takeaway */
+  .footer {
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--fg);
+    line-height: 1.45;
+  }
+
+  .footer strong { color: var(--spa); }
+
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: 1fr; padding: 14px; gap: 14px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .browser.reloading, .b-body-inner.swap { animation: none !important; }
+    .capsule, .size-fill, .act-btn { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig 3</span>
+        <span class="fig-title">Arquitectura tradicional (MPA) vs. Single Page Application (SPA)</span>
+      </div>
+      <div class="actions" role="group" aria-label="Acciones del usuario a comparar">
+        <button type="button" class="act-btn play-all" id="play-all-btn" aria-pressed="false" title="Reproducir secuencia completa (3 pasos)">
+          <svg id="play-all-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon></svg>
+          <span id="play-all-label">Play</span>
+        </button>
+        <button type="button" class="act-btn" data-action="0" aria-pressed="true">1. Carga inicial</button>
+        <button type="button" class="act-btn" data-action="1" aria-pressed="false">2. Ir a «Productos»</button>
+        <button type="button" class="act-btn" data-action="2" aria-pressed="false">3. Marcar favorito</button>
+        <button type="button" class="act-btn replay" id="replay-btn">↻ Repetir</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Left: Traditional MPA -->
+      <section class="panel" aria-label="Arquitectura web tradicional">
+        <div class="panel-head">
+          <span class="panel-title">Tradicional (MPA)</span>
+          <span class="pill mpa">HTML completo en cada acción</span>
+        </div>
+
+        <div class="browser" id="mpa-browser">
+          <div class="b-chrome">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="url-bar" id="mpa-url">/inicio</span>
+            <span class="reload-badge full" id="mpa-reload">Recarga página</span>
+          </div>
+          <div class="b-nav">
+            <span>MiTienda</span>
+            <div class="b-nav-links">
+              <span id="mpa-nav-0" class="active-mpa">Inicio</span>
+              <span id="mpa-nav-1">Productos</span>
+            </div>
+          </div>
+          <div class="b-body">
+            <div class="b-body-inner" id="mpa-body">
+              <div class="view-title" id="mpa-view-title">Portada de la tienda</div>
+              <div class="view-meta" id="mpa-view-meta">Documento HTML completo recibido</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="net-row">
+          <span class="endpoint">Cliente</span>
+          <div class="lanes">
+            <div class="wire fwd" id="mpa-w-fwd"><span class="capsule mpa" id="mpa-p-fwd">GET /</span></div>
+            <div class="wire rev" id="mpa-w-rev"><span class="capsule mpa" id="mpa-p-rev">HTML 48 KB</span></div>
+          </div>
+          <span class="endpoint">Servidor</span>
+        </div>
+
+        <div class="metrics">
+          <span>Tráfico</span>
+          <div class="size-bar"><div class="size-fill mpa" id="mpa-bar"></div></div>
+          <span class="size-label" id="mpa-size">45 KB · HTML</span>
+        </div>
+      </section>
+
+      <!-- Right: SPA -->
+      <section class="panel" aria-label="Single Page Application">
+        <div class="panel-head">
+          <span class="panel-title">Single Page Application (SPA)</span>
+          <span class="pill spa">Cliente reactivo + API JSON</span>
+        </div>
+
+        <div class="browser" id="spa-browser">
+          <div class="b-chrome">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="url-bar" id="spa-url">/inicio</span>
+            <span class="reload-badge none" id="spa-reload">Carga inicial</span>
+          </div>
+          <div class="b-nav">
+            <span>MiTienda</span>
+            <div class="b-nav-links">
+              <span id="spa-nav-0" class="active-spa">Inicio</span>
+              <span id="spa-nav-1">Productos</span>
+            </div>
+          </div>
+          <div class="b-body">
+            <div class="b-body-inner" id="spa-body">
+              <div class="view-title" id="spa-view-title">App SPA iniciada</div>
+              <div class="view-meta" id="spa-view-meta">HTML base + JS cargados una sola vez</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="net-row">
+          <span class="endpoint">Cliente JS</span>
+          <div class="lanes">
+            <div class="wire fwd" id="spa-w-fwd"><span class="capsule spa" id="spa-p-fwd">GET /api</span></div>
+            <div class="wire rev" id="spa-w-rev"><span class="capsule ok" id="spa-p-rev">JSON 4 KB</span></div>
+          </div>
+          <span class="endpoint">API REST</span>
+        </div>
+
+        <div class="metrics">
+          <span>Tráfico</span>
+          <div class="size-bar"><div class="size-fill spa" id="spa-bar"></div></div>
+          <span class="size-label" id="spa-size">180 KB · App + JS</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer" id="footer-text" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const SCENES = [
+    {
+      mpa: {
+        url: "/inicio",
+        reload: "Carga completa",
+        nav: 0,
+        title: "Portada de la tienda",
+        meta: "Cabecera + menú + contenido en HTML",
+        req: "GET /inicio",
+        res: "HTML 45 KB",
+        pct: 48,
+        size: "45 KB · HTML",
+        doReload: true,
+      },
+      spa: {
+        url: "/inicio",
+        reload: "Carga inicial",
+        nav: 0,
+        title: "App SPA cargada en navegador",
+        meta: "Descarga HTML base + bundle JS + datos",
+        req: "GET / + app.js",
+        res: "JS + JSON",
+        pct: 88,
+        size: "180 KB · inicial",
+        doReload: true,
+      },
+      summary:
+        "<strong>1. Carga inicial:</strong> La web tradicional descarga un HTML más ligero al inicio; la SPA descarga primero la aplicación JavaScript que gestionará las vistas.",
+    },
+    {
+      mpa: {
+        url: "/productos",
+        reload: "Recarga completa",
+        nav: 1,
+        title: "Catálogo de productos",
+        meta: "El servidor vuelve a enviar toda la página HTML",
+        req: "GET /productos",
+        res: "HTML 52 KB",
+        pct: 55,
+        size: "52 KB · HTML",
+        doReload: true,
+      },
+      spa: {
+        url: "/productos",
+        reload: "Sin recarga",
+        nav: 1,
+        title: "Catálogo de productos",
+        meta: "Cabecera fija · solo se actualiza el contenido",
+        req: "GET /api/items",
+        res: "JSON 4 KB",
+        pct: 12,
+        size: "4 KB · JSON",
+        doReload: false,
+      },
+      summary:
+        "<strong>2. Navegar a «Productos»:</strong> En la arquitectura tradicional el navegador recarga todo el HTML; en la SPA la interfaz permanece fija y solo llegan <code>4 KB</code> de <code>JSON</code>.",
+    },
+    {
+      mpa: {
+        url: "/productos?fav=ok",
+        reload: "Recarga completa",
+        nav: 1,
+        title: "Producto guardado ★",
+        meta: "Redirección y reconstrucción del HTML completo",
+        req: "POST /favorito",
+        res: "HTML 52 KB",
+        pct: 55,
+        size: "52 KB · HTML",
+        doReload: true,
+      },
+      spa: {
+        url: "/productos",
+        reload: "Sin recarga",
+        nav: 1,
+        title: "Producto guardado ★",
+        meta: "Botón actualizado al instante en el DOM",
+        req: "POST /api/fav",
+        res: "JSON 0,4 KB",
+        pct: 4,
+        size: "0,4 KB · JSON",
+        doReload: false,
+      },
+      summary:
+        "<strong>3. Marcar favorito:</strong> La SPA envía una petición <code>POST</code> ligera a la API REST y actualiza solo el icono afectado sin parpadeos ni recarga.",
+    },
+  ];
+
+  const btns = Array.from(document.querySelectorAll("[data-action]"));
+  const playAllBtn = document.getElementById("play-all-btn");
+  const playAllIcon = document.getElementById("play-all-icon");
+  const playAllLabel = document.getElementById("play-all-label");
+  const replayBtn = document.getElementById("replay-btn");
+  const footer = document.getElementById("footer-text");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  const STEP_PAUSE_MS = 2000;
+  let current = 0;
+  let timers = [];
+  let seqTimer = null;
+  let isPlayingAll = false;
+
+  function clearTimers() {
+    timers.forEach((id) => clearTimeout(id));
+    timers = [];
+  }
+
+  function setPlayButtonState(playing) {
+    isPlayingAll = playing;
+    playAllBtn.setAttribute("aria-pressed", playing ? "true" : "false");
+    playAllLabel.textContent = playing ? "Parar" : "Play";
+    playAllBtn.title = playing
+      ? "Detener la reproducción automática"
+      : "Reproducir secuencia completa (3 pasos)";
+    playAllIcon.innerHTML = playing
+      ? '<rect x="2" y="2" width="8" height="8" rx="1"></rect>'
+      : '<polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon>';
+  }
+
+  function stopPlayAll() {
+    if (seqTimer !== null) {
+      clearTimeout(seqTimer);
+      seqTimer = null;
+    }
+    if (isPlayingAll) {
+      setPlayButtonState(false);
+    }
+  }
+
+  function animatePacket(wireId, pktId, litClass, fromPct, toPct, label) {
+    const wire = document.getElementById(wireId);
+    const pkt = document.getElementById(pktId);
+    wire.classList.add(litClass);
+    pkt.textContent = label;
+    pkt.style.transition = "none";
+    pkt.style.left = fromPct + "%";
+    pkt.classList.add("show");
+    void pkt.offsetWidth;
+    pkt.style.transition = "";
+    requestAnimationFrame(() => {
+      pkt.style.left = toPct + "%";
+    });
+  }
+
+  function resetWires() {
+    ["mpa-w-fwd", "mpa-w-rev", "spa-w-fwd", "spa-w-rev"].forEach((id) => {
+      document.getElementById(id).classList.remove("lit-mpa", "lit-spa", "lit-ok");
+    });
+    ["mpa-p-fwd", "mpa-p-rev", "spa-p-fwd", "spa-p-rev"].forEach((id) => {
+      document.getElementById(id).classList.remove("show");
+    });
+  }
+
+  function triggerAnim(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  function runScene(idx, onComplete) {
+    clearTimers();
+    current = idx;
+    const sc = SCENES[idx];
+
+    btns.forEach((b, i) => b.setAttribute("aria-pressed", i === idx ? "true" : "false"));
+    footer.innerHTML = sc.summary;
+    resetWires();
+
+    // Phase A: Outgoing requests (parallel comparison)
+    animatePacket("mpa-w-fwd", "mpa-p-fwd", "lit-mpa", 14, 86, sc.mpa.req);
+    animatePacket("spa-w-fwd", "spa-p-fwd", "lit-spa", 14, 86, sc.spa.req);
+
+    const delayRes = still.matches ? 0 : 620;
+    const delayRender = still.matches ? 0 : 1220;
+    const delayDone = still.matches ? 0 : 1900;
+
+    // Phase B: Responses return
+    timers.push(setTimeout(() => {
+      document.getElementById("mpa-p-fwd").classList.remove("show");
+      document.getElementById("spa-p-fwd").classList.remove("show");
+      animatePacket("mpa-w-rev", "mpa-p-rev", "lit-mpa", 86, 14, sc.mpa.res);
+      animatePacket("spa-w-rev", "spa-p-rev", "lit-ok", 86, 14, sc.spa.res);
+    }, delayRes));
+
+    // Phase C: Browser updates (MPA full reload vs SPA partial DOM update)
+    timers.push(setTimeout(() => {
+      document.getElementById("mpa-url").textContent = sc.mpa.url;
+      document.getElementById("mpa-reload").textContent = sc.mpa.reload;
+      document.getElementById("mpa-view-title").textContent = sc.mpa.title;
+      document.getElementById("mpa-view-meta").textContent = sc.mpa.meta;
+      document.getElementById("mpa-bar").style.width = sc.mpa.pct + "%";
+      document.getElementById("mpa-size").textContent = sc.mpa.size;
+      document.getElementById("mpa-nav-0").className = sc.mpa.nav === 0 ? "active-mpa" : "";
+      document.getElementById("mpa-nav-1").className = sc.mpa.nav === 1 ? "active-mpa" : "";
+      if (sc.mpa.doReload) triggerAnim(document.getElementById("mpa-browser"), "reloading");
+
+      document.getElementById("spa-url").textContent = sc.spa.url;
+      document.getElementById("spa-reload").textContent = sc.spa.reload;
+      document.getElementById("spa-view-title").textContent = sc.spa.title;
+      document.getElementById("spa-view-meta").textContent = sc.spa.meta;
+      document.getElementById("spa-bar").style.width = sc.spa.pct + "%";
+      document.getElementById("spa-size").textContent = sc.spa.size;
+      document.getElementById("spa-nav-0").className = sc.spa.nav === 0 ? "active-spa" : "";
+      document.getElementById("spa-nav-1").className = sc.spa.nav === 1 ? "active-spa" : "";
+      if (sc.spa.doReload) {
+        triggerAnim(document.getElementById("spa-browser"), "reloading");
+      } else {
+        triggerAnim(document.getElementById("spa-body"), "swap");
+      }
+      syncParent();
+    }, delayRender));
+
+    if (typeof onComplete === "function") {
+      timers.push(setTimeout(onComplete, delayDone));
+    }
+  }
+
+  function playSequenceFrom(idx) {
+    if (!isPlayingAll) return;
+    runScene(idx, () => {
+      if (!isPlayingAll) return;
+      if (idx + 1 < SCENES.length) {
+        seqTimer = setTimeout(() => {
+          seqTimer = null;
+          playSequenceFrom(idx + 1);
+        }, STEP_PAUSE_MS);
+      } else {
+        setPlayButtonState(false);
+      }
+    });
+  }
+
+  playAllBtn.addEventListener("click", () => {
+    if (isPlayingAll) {
+      stopPlayAll();
+      return;
+    }
+    setPlayButtonState(true);
+    playSequenceFrom(0);
+  });
+
+  btns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      stopPlayAll();
+      runScene(parseInt(btn.dataset.action, 10));
+    });
+  });
+
+  replayBtn.addEventListener("click", () => {
+    stopPlayAll();
+    runScene(current);
+  });
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(document.getElementById("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "spa-vs-tradicional", height: h }, "*");
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(document.getElementById("app-root"));
+  }
+
+  window.addEventListener("load", () => {
+    runScene(1); // Start on step 2 (navigation) where the MPA vs SPA contrast is clearest
+    syncParent();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>POO clásica (Java) frente a Composición e Interfaces implícitas en Go</title>
+<style>
+  :root{
+    --bg:#ffffff; --panel:#f8fafc; --card:#ffffff; --ink:#0f172a; --muted:#475569;
+    --line:#cbd5e1; --accent:#0e7490; --ok:#15803d; --ok-bg:#dcfce7; --ok-fg:#14532d;
+  }
+  [data-theme="dark"]{
+    --bg:#0f172a; --panel:#1e293b; --card:#0b1220; --ink:#f1f5f9; --muted:#94a3b8;
+    --line:#334155; --accent:#22d3ee; --ok:#4ade80; --ok-bg:#86efac; --ok-fg:#052e16;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;max-width:980px;margin:0 auto}
+  .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .title{font-weight:800;font-size:1rem}
+  .sub{font-size:.82rem;color:var(--muted)}
+  .controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 11px;font-size:.82rem;font-weight:600;cursor:pointer}
+  button.play{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok)}
+  button.active{background:var(--accent);color:#042f2e;border-color:var(--accent)}
+  [data-theme="light"] button.active{color:#fff}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  @media(max-width:740px){.cols{grid-template-columns:1fr}}
+  .pane{border:2px solid var(--line);border-radius:12px;background:var(--card);padding:12px}
+  .pane.go{border-color:var(--accent)}
+  .pane h3{margin:0 0 8px;font-size:.9rem;display:flex;justify-content:space-between}
+  .pane pre{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem;line-height:1.5;white-space:pre-wrap;overflow-x:auto}
+  .detail{border-left:4px solid var(--accent);background:var(--card);border-radius:0 10px 10px 0;padding:12px 14px;font-size:.85rem;line-height:1.5}
+  .foot{display:flex;justify-content:space-between;margin-top:10px;font-size:.78rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="top">
+    <div>
+      <div class="title">Modelado del dominio: POO clásica (Java) vs Go idiomático (UD4 · RA5)</div>
+      <div class="sub">Composición con <em>struct embedding</em> e interfaces implícitas en <code>netflix-go</code></div>
+    </div>
+    <div class="controls">
+      <button class="play" id="btnPlay" type="button">▶ Play</button>
+      <button data-step="0" class="active" type="button">1. Encapsulación</button>
+      <button data-step="1" type="button">2. Embedding</button>
+      <button data-step="2" type="button">3. Interfaces</button>
+      <button data-step="3" type="button">4. Errores</button>
+      <button id="btnReset" type="button">Reiniciar</button>
+    </div>
+  </div>
+  <div class="cols">
+    <div class="pane">
+      <h3><span>Java (Herencia clásica)</span><span>1.º DAW</span></h3>
+      <pre id="left"></pre>
+    </div>
+    <div class="pane go">
+      <h3><span>Go 1.27 (Composición + Interfaces)</span><span>netflix-go</span></h3>
+      <pre id="right"></pre>
+    </div>
+  </div>
+  <div class="detail" id="detail"></div>
+  <div class="foot">
+    <span>Regla de Go: «acepta interfaces, devuelve structs». Desacoplamiento máximo sin jerarquías frágiles.</span>
+    <span id="stepLabel">Paso 1 / 4</span>
+  </div>
+</div>
+<script>
+const STEPS = [
+  {
+    left: `public class Pelicula {\n  private String titulo;\n  public Pelicula(String titulo) { ... }\n}`,
+    right: `type Pelicula struct {\n  MetadatosContenido\n  Director    string // Mayúscula = público\n  duracionInt int    // minúscula = privado al paquete\n}\nfunc NuevaPelicula(...) (Pelicula, error)`,
+    detail: "<strong>1. Encapsulación por paquete:</strong> en Go no existen <code>public</code> ni <code>private</code>. Todo identificador que empieza por <strong>Mayúscula</strong> es visible fuera del paquete; en minúscula es privado. Además, la carpeta <code>internal/</code> bloquea importaciones externas."
+  },
+  {
+    left: `abstract class Contenido { String titulo; }\nclass Pelicula extends Contenido { ... }\nclass Serie extends Contenido { ... }`,
+    right: `type MetadatosContenido struct { ItemID uint64; Nombre string }\ntype Pelicula struct {\n  MetadatosContenido // Composición embebida\n  Director string\n}\n// p.Titulo() se promueve automáticamente`,
+    detail: "<strong>2. Composición con <em>struct embedding</em>:</strong> en lugar de <code>extends</code>, <code>Pelicula</code> y <code>Serie</code> embeben <code>MetadatosContenido</code>, promoviendo sus campos y métodos sin crear acoplamiento de herencia."
+  },
+  {
+    left: `interface ContenidoAudiovisual { String resumen(); }\nclass Pelicula implements ContenidoAudiovisual { ... }`,
+    right: `type ContenidoAudiovisual interface {\n  ID() uint64\n  Resumen() string\n}\n// Sin palabra 'implements': si Pelicula tiene\n// esos métodos, satisface la interfaz automáticamente.`,
+    detail: "<strong>3. Interfaces implícitas:</strong> en Go cualquier tipo que defina los métodos de <code>ContenidoAudiovisual</code> o <code>RepositorioCatalogo</code> cumple el contrato automáticamente, facilitando intercambiar <code>AlmacenMemoria</code> por <code>RepositorioSqlite</code> en UD6."
+  },
+  {
+    left: `try {\n  Pelicula p = new Pelicula("", 0);\n} catch (IllegalArgumentException e) {\n  res.setStatus(422);\n}`,
+    right: `var ErrValidacion = errors.New("error de validación")\np, err := domain.NuevaPelicula(1, titulo, ...)\nif errors.Is(err, domain.ErrValidacion) {\n  // Responder 422 Unprocessable Entity\n}`,
+    detail: "<strong>4. Errores centinela en lugar de excepciones:</strong> <code>fmt.Errorf(\"%w: detalle\", ErrValidacion)</code> envuelve contexto manteniendo la identidad del error para inspeccionarlo con <code>errors.Is</code>."
+  }
+];
+let cur = 0, timer = null;
+const id = new URLSearchParams(location.search).get("id") || "interfaces-composicion-go";
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sendHeight(){
+  const h = Math.ceil(document.getElementById("root").getBoundingClientRect().height + 28);
+  parent.postMessage({ type:"anatomy-resize", id, height:h }, "*");
+}
+function render(i){
+  cur = i;
+  document.getElementById("left").textContent = STEPS[i].left;
+  document.getElementById("right").textContent = STEPS[i].right;
+  document.getElementById("detail").innerHTML = STEPS[i].detail;
+  document.getElementById("stepLabel").textContent = `Paso ${i+1} / 4`;
+  document.querySelectorAll("button[data-step]").forEach(b=>b.classList.toggle("active", Number(b.dataset.step)===i));
+  sendHeight();
+}
+function stopPlay(){ if(timer){ clearInterval(timer); timer=null; document.getElementById("btnPlay").textContent="▶ Play"; } }
+document.querySelectorAll("button[data-step]").forEach(b=>b.addEventListener("click", ()=>{ stopPlay(); render(Number(b.dataset.step)); }));
+document.getElementById("btnReset").addEventListener("click", ()=>{ stopPlay(); render(0); });
+document.getElementById("btnPlay").addEventListener("click", ()=>{
+  if(timer){ stopPlay(); return; }
+  document.getElementById("btnPlay").textContent = "⏸ Pausa";
+  if(cur === 3) render(0);
+  timer = setInterval(()=>{ if(cur < 3) render(cur+1); else stopPlay(); }, reduced ? 800 : 2000);
+});
+window.addEventListener("message", e=>{
+  if(e.data && e.data.type === "anatomy-theme"){
+    document.documentElement.dataset.theme = e.data.theme === "dark" ? "dark" : "light";
+    sendHeight();
+  }
+});
+new ResizeObserver(sendHeight).observe(document.getElementById("root"));
+render(0);
+</script>
+</body>
+</html>

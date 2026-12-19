@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>3 capas físicas (Tier) en 3 capas lógicas (Layer) — Vista 3D interactiva</title>
+<style>
+  :root {
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --accent: #2563eb;
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --accent: #60a5fa;
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.15);
+    --ok-fg: #052e16;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease, transform 140ms ease;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+  .btn.play svg { width: 11px; height: 11px; fill: currentColor; }
+
+  .canvas-stage {
+    position: relative;
+    width: 100%;
+    height: 380px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+  .canvas-stage:active { cursor: grabbing; }
+
+  canvas#c3d {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .drag-hint {
+    position: absolute;
+    right: 14px;
+    top: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .footer strong { color: var(--accent); }
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig 6</span>
+        <span class="fig-title">3 capas físicas (Tier) × 3 capas lógicas (Layer) — Modelo 3D</span>
+      </div>
+      <div class="controls" role="group" aria-label="Controles del modelo 3D">
+        <button type="button" class="btn play" id="play-btn" aria-pressed="false">
+          <svg id="play-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon></svg>
+          <span id="play-label">Play</span>
+        </button>
+        <button type="button" class="btn" data-focus="0" aria-pressed="false">1. Presentación</button>
+        <button type="button" class="btn" data-focus="1" aria-pressed="false">2. Negocio</button>
+        <button type="button" class="btn" data-focus="2" aria-pressed="false">3. Datos</button>
+        <button type="button" class="btn" id="explode-btn" aria-pressed="true">Vista separada</button>
+        <button type="button" class="btn" id="reset-btn">Centrar 3D</button>
+      </div>
+    </div>
+
+    <div class="canvas-stage" id="stage">
+      <canvas id="c3d" aria-label="Escena 3D interactiva mostrando las 3 capas físicas y las 3 capas lógicas"></canvas>
+      <span class="drag-hint">Arrastra para rotar 3D</span>
+    </div>
+
+    <div class="footer" id="footer-text" aria-live="polite">
+      <strong>Correspondencia Tier ↔ Layer:</strong> Cada capa lógica puede ejecutarse en su propio equipo físico (<em>3-tier</em>) con tecnologías distintas: <strong>HTML/JS</strong> en Cliente, <strong>PHP / Java / Python / Rust</strong> en Servidor de Apps y <strong>SQL</strong> en el Servidor de BBDD.
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById("c3d");
+  const ctx = canvas.getContext("2d");
+  const stage = document.getElementById("stage");
+  const footer = document.getElementById("footer-text");
+  const playBtn = document.getElementById("play-btn");
+  const playIcon = document.getElementById("play-icon");
+  const playLabel = document.getElementById("play-label");
+  const explodeBtn = document.getElementById("explode-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const focusBtns = Array.from(document.querySelectorAll("[data-focus]"));
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  const TIERS = [
+    {
+      name: "Capa 1 · Presentación",
+      tier: "Tier 1 · Cliente / Web",
+      tech: "HTML · CSS · JS · Nginx",
+      desc: "<strong>1. Presentación (Tier 1):</strong> Se ejecuta en el navegador del cliente y el servidor web frontal. Usa <strong>HTML, CSS y JavaScript</strong> (o SPA con React/Vue).",
+      colorLight: { top: "#dbeafe", left: "#93c5fd", right: "#3b82f6", stroke: "#1d4ed8", text: "#0f172a" },
+      colorDark:  { top: "#1e3a5f", left: "#2563eb", right: "#1d4ed8", stroke: "#93c5fd", text: "#f8fafc" },
+      baseY: -1.32
+    },
+    {
+      name: "Capa 2 · Negocio",
+      tier: "Tier 2 · Servidor Apps",
+      tech: "PHP 8 · Java · Python · Rust",
+      desc: "<strong>2. Negocio / Aplicación (Tier 2):</strong> Lógica de servidor desplegada en nodos de aplicaciones. Permite elegir <strong>PHP, Java EE, Python, .NET o Rust</strong> independientemente del frontend.",
+      colorLight: { top: "#ede9fe", left: "#c4b5fd", right: "#7c3aed", stroke: "#5b21b6", text: "#0f172a" },
+      colorDark:  { top: "#3b2764", left: "#6d28d9", right: "#5b21b6", stroke: "#c4b5fd", text: "#f8fafc" },
+      baseY: 0
+    },
+    {
+      name: "Capa 3 · Datos",
+      tier: "Tier 3 · Servidor BBDD",
+      tech: "MariaDB · PostgreSQL · MongoDB",
+      desc: "<strong>3. Datos / Persistencia (Tier 3):</strong> Almacenamiento dedicado en red privada con <strong>MariaDB, PostgreSQL o MongoDB</strong>. Aislado de Internet y escalable de forma independiente.",
+      colorLight: { top: "#d1fae5", left: "#6ee7b7", right: "#059669", stroke: "#047857", text: "#0f172a" },
+      colorDark:  { top: "#134e3a", left: "#059669", right: "#047857", stroke: "#6ee7b7", text: "#f8fafc" },
+      baseY: 1.32
+    }
+  ];
+
+  let yaw = -0.52;
+  let pitch = 0.34;
+  let targetYaw = -0.52;
+  let targetPitch = 0.34;
+  let exploded = true;
+  let explodeFactor = 1;
+  let activeFocus = -1; // -1 = all
+  let playing = false;
+  let seqTimer = null;
+  let packetT = 0;
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+
+  function resizeCanvas() {
+    const rect = stage.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function project(x, y, z, w, h) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const x1 = x * cy - z * sy;
+    const z1 = x * sy + z * cy;
+    const y2 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+    const fov = 540;
+    const dist = 7.1;
+    const scale = fov / (dist + z2);
+    return {
+      x: w * 0.5 + x1 * scale,
+      y: h * 0.52 + y2 * scale,
+      z: z2,
+      s: scale
+    };
+  }
+
+  function buildBoxFaces(cx, cy, cz, sx, sy, sz, pal, alpha) {
+    const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+    const verts = [
+      [cx - hx, cy - hy, cz - hz], // 0
+      [cx + hx, cy - hy, cz - hz], // 1
+      [cx + hx, cy - hy, cz + hz], // 2
+      [cx - hx, cy - hy, cz + hz], // 3
+      [cx - hx, cy + hy, cz - hz], // 4
+      [cx + hx, cy + hy, cz - hz], // 5
+      [cx + hx, cy + hy, cz + hz], // 6
+      [cx - hx, cy + hy, cz + hz]  // 7
+    ];
+    const quads = [
+      { idx: [0, 1, 2, 3], fill: pal.top,   isTop: true },
+      { idx: [4, 5, 6, 7], fill: pal.right, isTop: false },
+      { idx: [3, 2, 6, 7], fill: pal.left,  isTop: false },
+      { idx: [0, 1, 5, 4], fill: pal.left,  isTop: false },
+      { idx: [1, 2, 6, 5], fill: pal.right, isTop: false },
+      { idx: [0, 3, 7, 4], fill: pal.right, isTop: false }
+    ];
+    return { verts, quads, pal, alpha };
+  }
+
+  function drawScene(now) {
+    const rect = stage.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+    const dark = document.body.getAttribute("data-theme") === "dark";
+
+    yaw += (targetYaw - yaw) * 0.14;
+    pitch += (targetPitch - pitch) * 0.14;
+    const targetExp = exploded ? 1 : 0.36;
+    explodeFactor += (targetExp - explodeFactor) * 0.12;
+    if (!still.matches) {
+      packetT = (now * 0.00045) % 1;
+    }
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle ground grid
+    ctx.save();
+    ctx.strokeStyle = dark ? "rgba(148,163,184,0.10)" : "rgba(100,116,139,0.12)";
+    ctx.lineWidth = 1;
+    const gy = 1.92;
+    for (let i = -3; i <= 3; i++) {
+      const a = project(i * 0.7, gy, -2.1, w, h);
+      const b = project(i * 0.7, gy,  2.1, w, h);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      const c = project(-2.1, gy, i * 0.7, w, h);
+      const d = project( 2.1, gy, i * 0.7, w, h);
+      ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Vertical guide rods connecting the 3 layers
+    const topY = TIERS[0].baseY * explodeFactor;
+    const botY = TIERS[2].baseY * explodeFactor;
+    const rodPts = [[-0.85, -0.55], [0.85, -0.55], [-0.85, 0.55], [0.85, 0.55]];
+    ctx.save();
+    ctx.strokeStyle = dark ? "rgba(148,163,184,0.28)" : "rgba(100,116,139,0.32)";
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.2;
+    rodPts.forEach(([rx, rz]) => {
+      const p1 = project(rx, topY, rz, w, h);
+      const p2 = project(rx, botY, rz, w, h);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    });
+    ctx.restore();
+
+    // Draw slabs sorted back-to-front by camera z
+    const slabs = TIERS.map((t, idx) => {
+      const y = t.baseY * explodeFactor;
+      const pal = dark ? t.colorDark : t.colorLight;
+      const alpha = (activeFocus === -1 || activeFocus === idx) ? 1 : 0.28;
+      const centerP = project(0, y, 0, w, h);
+      return { t, idx, y, pal, alpha, depth: centerP.z };
+    }).sort((a, b) => b.depth - a.depth);
+
+    slabs.forEach(({ t, idx, y, pal, alpha }) => {
+      const box = buildBoxFaces(0, y, 0, 2.75, 0.34, 1.55, pal, alpha);
+      const projV = box.verts.map((v) => project(v[0], v[1], v[2], w, h));
+
+      const faces = box.quads.map((q) => {
+        const pts = q.idx.map((k) => projV[k]);
+        const avgZ = pts.reduce((s, p) => s + p.z, 0) / 4;
+        return { pts, avgZ, fill: q.fill, isTop: q.isTop };
+      }).sort((a, b) => b.avgZ - a.avgZ);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      faces.forEach((f) => {
+        ctx.beginPath();
+        ctx.moveTo(f.pts[0].x, f.pts[0].y);
+        for (let k = 1; k < 4; k++) ctx.lineTo(f.pts[k].x, f.pts[k].y);
+        ctx.closePath();
+        ctx.fillStyle = f.fill;
+        ctx.fill();
+        ctx.strokeStyle = pal.stroke;
+        ctx.lineWidth = (activeFocus === idx) ? 2 : 1.1;
+        ctx.stroke();
+      });
+
+      // Top face label
+      const cTop = project(0, y - 0.19, 0, w, h);
+      ctx.fillStyle = pal.text;
+      ctx.font = "700 12.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(t.name, cTop.x, cTop.y - 6);
+      ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = dark ? "rgba(241,245,249,0.8)" : "rgba(15,23,42,0.72)";
+      ctx.fillText(t.tech, cTop.x, cTop.y + 9);
+
+      // Callout on the right side for physical Tier
+      const anchor = project(1.42, y, 0, w, h);
+      const lx = Math.min(w - 150, Math.max(anchor.x + 28, w * 0.72));
+      ctx.beginPath();
+      ctx.moveTo(anchor.x, anchor.y);
+      ctx.lineTo(lx - 6, anchor.y);
+      ctx.strokeStyle = pal.stroke;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = pal.stroke;
+      ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(t.tier, lx, anchor.y);
+
+      ctx.restore();
+    });
+
+    // Animated request/response pulses traveling vertically along central axis
+    if (!still.matches) {
+      const yDown = topY + (botY - topY) * packetT;
+      const yUp = botY - (botY - topY) * packetT;
+      const pDown = project(-0.25, yDown, 0, w, h);
+      const pUp = project(0.25, yUp, 0, w, h);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pDown.x, pDown.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = dark ? "#60a5fa" : "#2563eb";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(pUp.x, pUp.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = dark ? "#34d399" : "#059669";
+      ctx.fill();
+      ctx.restore();
+    }
+
+    requestAnimationFrame(drawScene);
+  }
+
+  function setFocus(idx) {
+    activeFocus = idx;
+    focusBtns.forEach((b, i) => b.setAttribute("aria-pressed", i === idx ? "true" : "false"));
+    if (idx === -1) {
+      footer.innerHTML = "<strong>Correspondencia Tier ↔ Layer:</strong> Cada capa lógica puede ejecutarse en su propio equipo físico (<em>3-tier</em>) con tecnologías distintas: <strong>HTML/JS</strong> en Cliente, <strong>PHP / Java / Python / Rust</strong> en Servidor de Apps y <strong>SQL</strong> en el Servidor de BBDD.";
+    } else {
+      footer.innerHTML = TIERS[idx].desc;
+      targetYaw = -0.58 + (idx - 1) * 0.18;
+    }
+    syncParent();
+  }
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    playLabel.textContent = on ? "Parar" : "Play";
+    playIcon.innerHTML = on
+      ? '<rect x="2" y="2" width="8" height="8" rx="1"></rect>'
+      : '<polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon>';
+  }
+
+  function stopPlay() {
+    if (seqTimer) { clearTimeout(seqTimer); seqTimer = null; }
+    if (playing) setPlayUI(false);
+  }
+
+  function playFrom(idx) {
+    if (!playing) return;
+    setFocus(idx);
+    if (idx + 1 < TIERS.length) {
+      seqTimer = setTimeout(() => { seqTimer = null; playFrom(idx + 1); }, 2000);
+    } else {
+      seqTimer = setTimeout(() => {
+        seqTimer = null;
+        setPlayUI(false);
+        setFocus(-1);
+        targetYaw = -0.58;
+      }, 2000);
+    }
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); setFocus(-1); return; }
+    exploded = true;
+    explodeBtn.setAttribute("aria-pressed", "true");
+    explodeBtn.textContent = "Vista separada";
+    setPlayUI(true);
+    playFrom(0);
+  });
+
+  focusBtns.forEach((b) => {
+    b.addEventListener("click", () => {
+      stopPlay();
+      const idx = parseInt(b.dataset.focus, 10);
+      setFocus(activeFocus === idx ? -1 : idx);
+    });
+  });
+
+  explodeBtn.addEventListener("click", () => {
+    exploded = !exploded;
+    explodeBtn.setAttribute("aria-pressed", exploded ? "true" : "false");
+    explodeBtn.textContent = exploded ? "Vista separada" : "Vista compacta";
+  });
+
+  resetBtn.addEventListener("click", () => {
+    stopPlay();
+    setFocus(-1);
+    targetYaw = -0.52;
+    targetPitch = 0.34;
+    exploded = true;
+    explodeBtn.setAttribute("aria-pressed", "true");
+    explodeBtn.textContent = "Vista separada";
+  });
+
+  stage.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    targetYaw += dx * 0.009;
+    targetPitch = Math.max(0.12, Math.min(1.15, targetPitch + dy * 0.007));
+  });
+  stage.addEventListener("pointerup", () => { dragging = false; });
+  stage.addEventListener("pointercancel", () => { dragging = false; });
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(document.getElementById("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "tierlayer", height: h }, "*");
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+
+  window.addEventListener("resize", () => { resizeCanvas(); syncParent(); });
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => { resizeCanvas(); syncParent(); }).observe(document.getElementById("app-root"));
+  }
+
+  resizeCanvas();
+  requestAnimationFrame(drawScene);
+  syncParent();
+})();
+</script>
+</body>
+</html>

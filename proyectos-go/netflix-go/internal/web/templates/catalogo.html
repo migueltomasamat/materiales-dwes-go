@@ -1,0 +1,10 @@
+{{define "content"}}
+  {{if .Flash}}
+    <p style="color:green"><strong>{{.Flash}}</strong></p>
+  {{end}}
+  <ul>
+    {{range .Resumenes}}
+      <li>{{.}}</li>
+    {{end}}
+  </ul>
+{{end}}

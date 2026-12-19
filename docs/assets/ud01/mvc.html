@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Patrón Modelo-Vista-Controlador (MVC)</title>
+<style>
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --line: #cbd5e1;
+
+    --ctrl: #2563eb;
+    --ctrl-soft: rgba(37, 99, 235, 0.11);
+    --model: #059669;
+    --model-soft: rgba(5, 150, 105, 0.11);
+    --view: #d97706;
+    --view-soft: rgba(217, 119, 6, 0.12);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --line: #3b4252;
+
+    --ctrl: #60a5fa;
+    --ctrl-soft: rgba(96, 165, 250, 0.15);
+    --model: #34d399;
+    --model-soft: rgba(52, 211, 153, 0.15);
+    --view: #f59e0b;
+    --view-soft: rgba(245, 158, 11, 0.15);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.15);
+    --ok-fg: #052e16;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease), color 180ms var(--ease), background-color 180ms var(--ease), transform 140ms var(--ease);
+  }
+  .btn:hover { border-color: var(--ctrl); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--ctrl);
+    border-color: var(--ctrl);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+  .btn.play svg { width: 11px; height: 11px; fill: currentColor; }
+
+  .content {
+    display: grid;
+    grid-template-columns: 1.45fr 0.85fr;
+    gap: 16px;
+    padding: 16px 18px;
+    align-items: center;
+  }
+
+  .svg-wrap { overflow-x: auto; }
+  svg#mvc-svg {
+    display: block;
+    width: 100%;
+    min-width: 480px;
+    height: auto;
+  }
+
+  .mvc-node {
+    cursor: pointer;
+    transition: opacity 280ms var(--ease);
+  }
+  .mvc-node.dim { opacity: 0.38; }
+
+  .edge-bg {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  .edge-fg {
+    fill: none;
+    stroke-width: 2.8;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition: stroke-dashoffset 660ms var(--ease), opacity 220ms ease;
+  }
+  .edge-fg.drawn {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .step-badge {
+    transition: transform 240ms var(--ease), opacity 240ms ease;
+  }
+
+  .side-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .step-kicker {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--ctrl);
+  }
+  .step-title { font-size: 14.5px; font-weight: 700; color: var(--fg); }
+  .step-text { font-size: 12.5px; line-height: 1.48; color: var(--muted); }
+
+  .snippet {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    line-height: 1.48;
+    background: var(--pill-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 11px;
+    color: var(--fg);
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .cycle-note {
+    font-size: 11px;
+    color: var(--muted);
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 820px) {
+    .content { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .edge-fg, .mvc-node, .btn { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig 7</span>
+        <span class="fig-title">Flujo del patrón Modelo-Vista-Controlador (MVC)</span>
+      </div>
+      <div class="controls" role="group" aria-label="Pasos del ciclo MVC">
+        <button type="button" class="btn play" id="play-btn" aria-pressed="false" title="Reproducir ciclo completo (2 s entre pasos)">
+          <svg id="play-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon></svg>
+          <span id="play-label">Play</span>
+        </button>
+        <button type="button" class="btn" data-step="0" aria-pressed="true">1. Evento</button>
+        <button type="button" class="btn" data-step="1" aria-pressed="false">2. C → M</button>
+        <button type="button" class="btn" data-step="2" aria-pressed="false">3. M ↔ BBDD</button>
+        <button type="button" class="btn" data-step="3" aria-pressed="false">4. C → V</button>
+        <button type="button" class="btn" data-step="4" aria-pressed="false">5. Vista</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="svg-wrap">
+        <svg id="mvc-svg" viewBox="0 0 580 340" role="img" aria-labelledby="mvc-title mvc-desc">
+          <title id="mvc-title">Ciclo del patrón Modelo-Vista-Controlador (MVC)</title>
+          <desc id="mvc-desc">Diagrama de flujo en cinco pasos entre Usuario, Controlador, Modelo, Base de Datos y Vista.</desc>
+          <defs>
+            <marker id="m-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--line)"/>
+            </marker>
+            <marker id="m-ctrl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--ctrl)"/>
+            </marker>
+            <marker id="m-model" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--model)"/>
+            </marker>
+            <marker id="m-view" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--view)"/>
+            </marker>
+          </defs>
+
+          <!-- Base connectors -->
+          <!-- 1: Usuario -> Controlador -->
+          <path class="edge-bg" d="M 76 130 V 66 Q 76 58 84 58 H 212" marker-end="url(#m-gray)"/>
+          <!-- 2: Controlador -> Modelo -->
+          <path class="edge-bg" d="M 366 58 H 460 Q 468 58 468 66 V 130" marker-end="url(#m-gray)"/>
+          <!-- 3: Modelo <-> BBDD (vertical double path) -->
+          <path class="edge-bg" d="M 454 202 V 256" marker-end="url(#m-gray)"/>
+          <path class="edge-bg" d="M 482 256 V 202" stroke-dasharray="4,3" marker-end="url(#m-gray)"/>
+          <!-- 3b: Modelo -> Controlador (datos) -->
+          <path class="edge-bg" d="M 402 154 H 322 Q 314 154 314 146 V 104" stroke-dasharray="4,3" marker-end="url(#m-gray)"/>
+          <!-- 4: Controlador -> Vista -->
+          <path class="edge-bg" d="M 268 104 V 236" marker-end="url(#m-gray)"/>
+          <!-- 5: Vista -> Usuario -->
+          <path class="edge-bg" d="M 212 272 H 84 Q 76 272 76 264 V 202" marker-end="url(#m-gray)"/>
+
+          <!-- Active animated connectors -->
+          <path id="p-0" class="edge-fg" d="M 76 130 V 66 Q 76 58 84 58 H 212" stroke="var(--ctrl)" pathLength="1" marker-end="url(#m-ctrl)"/>
+          <path id="p-1" class="edge-fg" d="M 366 58 H 460 Q 468 58 468 66 V 130" stroke="var(--ctrl)" pathLength="1" marker-end="url(#m-ctrl)"/>
+          <path id="p-2a" class="edge-fg" d="M 454 202 V 256" stroke="var(--model)" pathLength="1" marker-end="url(#m-model)"/>
+          <path id="p-2b" class="edge-fg" d="M 402 154 H 322 Q 314 154 314 146 V 104" stroke="var(--model)" pathLength="1" marker-end="url(#m-model)"/>
+          <path id="p-3" class="edge-fg" d="M 268 104 V 236" stroke="var(--view)" pathLength="1" marker-end="url(#m-view)"/>
+          <path id="p-4" class="edge-fg" d="M 212 272 H 84 Q 76 272 76 264 V 202" stroke="var(--view)" pathLength="1" marker-end="url(#m-view)"/>
+
+          <!-- Edge labels on opaque masks -->
+          <rect x="92" y="42" width="106" height="16" rx="3" fill="var(--surface)"/>
+          <text x="145" y="53" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="700" fill="var(--muted)">1. GET /productos</text>
+
+          <rect x="380" y="42" width="84" height="16" rx="3" fill="var(--surface)"/>
+          <text x="422" y="53" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="700" fill="var(--muted)">2. pide datos</text>
+
+          <rect x="322" y="138" width="74" height="16" rx="3" fill="var(--surface)"/>
+          <text x="359" y="149" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="700" fill="var(--muted)">3. devuelve</text>
+
+          <rect x="192" y="162" width="70" height="16" rx="3" fill="var(--surface)"/>
+          <text x="227" y="173" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="700" fill="var(--muted)">4. render()</text>
+
+          <rect x="96" y="256" width="104" height="16" rx="3" fill="var(--surface)"/>
+          <text x="148" y="267" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="700" fill="var(--muted)">5. HTML pintado</text>
+
+          <!-- NODES -->
+          <!-- Usuario -->
+          <g class="mvc-node" id="n-user" data-pick="0">
+            <rect x="16" y="132" width="120" height="68" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="1.6"/>
+            <text x="76" y="159" text-anchor="middle" font-size="13" font-weight="700" fill="var(--fg)">Usuario</text>
+            <text x="76" y="178" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--muted)">Navegador</text>
+          </g>
+
+          <!-- Controlador -->
+          <g class="mvc-node" id="n-ctrl" data-pick="1">
+            <rect x="214" y="22" width="150" height="80" rx="10" fill="var(--card)" stroke="var(--ctrl)" stroke-width="2"/>
+            <rect x="228" y="32" width="76" height="15" rx="3" fill="var(--ctrl-soft)"/>
+            <text x="266" y="43" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="700" fill="var(--ctrl)">CONTROLLER</text>
+            <text x="228" y="68" font-size="14" font-weight="700" fill="var(--fg)">Controlador</text>
+            <text x="228" y="86" font-size="10.5" fill="var(--muted)">Coordina flujo y eventos</text>
+          </g>
+
+          <!-- Modelo -->
+          <g class="mvc-node" id="n-model" data-pick="2">
+            <rect x="404" y="132" width="150" height="70" rx="10" fill="var(--card)" stroke="var(--model)" stroke-width="2"/>
+            <rect x="418" y="141" width="52" height="15" rx="3" fill="var(--model-soft)"/>
+            <text x="444" y="152" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="700" fill="var(--model)">MODEL</text>
+            <text x="418" y="174" font-size="14" font-weight="700" fill="var(--fg)">Modelo</text>
+            <text x="418" y="191" font-size="10.5" fill="var(--muted)">Datos y reglas de negocio</text>
+          </g>
+
+          <!-- Base de Datos -->
+          <g class="mvc-node" id="n-db" data-pick="2">
+            <rect x="418" y="258" width="122" height="58" rx="10" fill="var(--card)" stroke="var(--model)" stroke-opacity="0.65" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <text x="479" y="283" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--fg)">Base de datos</text>
+            <text x="479" y="301" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--muted)">MariaDB / SQL</text>
+          </g>
+
+          <!-- Vista -->
+          <g class="mvc-node" id="n-view" data-pick="4">
+            <rect x="214" y="238" width="150" height="76" rx="10" fill="var(--card)" stroke="var(--view)" stroke-width="2"/>
+            <rect x="228" y="248" width="42" height="15" rx="3" fill="var(--view-soft)"/>
+            <text x="249" y="259" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="700" fill="var(--view)">VIEW</text>
+            <text x="228" y="282" font-size="14" font-weight="700" fill="var(--fg)">Vista</text>
+            <text x="228" y="300" font-size="10.5" fill="var(--muted)">Presentación visual HTML</text>
+          </g>
+
+          <!-- Moving signal pulse -->
+          <circle id="pulse" cx="76" cy="130" r="5.5" fill="var(--ctrl)" opacity="0"/>
+        </svg>
+      </div>
+
+      <aside class="side-panel" aria-live="polite">
+        <span class="step-kicker" id="kicker">Paso 1 de 5</span>
+        <h3 class="step-title" id="st-title"></h3>
+        <p class="step-text" id="st-text"></p>
+        <pre class="snippet" id="st-code"></pre>
+        <div class="cycle-note">La Vista nunca consulta directamente la Base de Datos: toda comunicación pasa por el <strong>Controlador</strong>.</div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STEPS = [
+    {
+      kicker: "Paso 1 de 5 · Petición del usuario",
+      color: "var(--ctrl)",
+      title: "El usuario interactúa y llega al Controlador",
+      text: "Al pulsar un enlace o enviar un formulario en el navegador, la petición HTTP es enrutada hacia el método adecuado del Controlador.",
+      code: "// Router → ProductoController\nGET /productos?cat=portatiles\n→ ProductoController::listar($req);",
+      nodes: ["n-user", "n-ctrl"],
+      edges: ["p-0"],
+      pulsePath: "p-0"
+    },
+    {
+      kicker: "Paso 2 de 5 · Controlador → Modelo",
+      color: "var(--ctrl)",
+      title: "El Controlador solicita datos al Modelo",
+      text: "El Controlador no escribe SQL: valida los parámetros recibidos y delega la obtención o modificación de datos en el Modelo.",
+      code: "// ProductoController.php\n$cat = $req->get('cat');\n$lista = Producto::porCategoria($cat);",
+      nodes: ["n-ctrl", "n-model"],
+      edges: ["p-0", "p-1"],
+      pulsePath: "p-1"
+    },
+    {
+      kicker: "Paso 3 de 5 · Modelo ↔ Base de Datos",
+      color: "var(--model)",
+      title: "El Modelo consulta la BBDD y devuelve resultados",
+      text: "El Modelo encapsula las consultas, reglas de negocio y el acceso a la base de datos, devolviendo los datos estructurados al Controlador.",
+      code: "// Producto.php (Modelo)\nSELECT id, nombre, precio\nFROM productos WHERE cat = ?;",
+      nodes: ["n-model", "n-db", "n-ctrl"],
+      edges: ["p-2a", "p-2b"],
+      pulsePath: "p-2b"
+    },
+    {
+      kicker: "Paso 4 de 5 · Controlador → Vista",
+      color: "var(--view)",
+      title: "El Controlador entrega los datos a la Vista",
+      text: "Con los datos listos, el Controlador elige qué plantilla (Vista) se debe mostrar y le pasa únicamente las variables necesarias.",
+      code: "// ProductoController.php\nreturn view('productos/lista.php', [\n  'productos' => $lista\n]);",
+      nodes: ["n-ctrl", "n-view"],
+      edges: ["p-3"],
+      pulsePath: "p-3"
+    },
+    {
+      kicker: "Paso 5 de 5 · Vista → Usuario",
+      color: "var(--view)",
+      title: "La Vista genera la interfaz y cierra el ciclo",
+      text: "La Vista renderiza el HTML con los datos recibidos y lo envía al navegador. Cuando el usuario haga clic de nuevo, el ciclo vuelve a empezar.",
+      code: "<!-- views/productos/lista.php -->\n<?php foreach ($productos as $p): ?>\n  <li><?= htmlspecialchars($p->nombre) ?></li>\n<?php endforeach; ?>",
+      nodes: ["n-view", "n-user"],
+      edges: ["p-4"],
+      pulsePath: "p-4"
+    }
+  ];
+
+  const btns = Array.from(document.querySelectorAll("[data-step]"));
+  const playBtn = document.getElementById("play-btn");
+  const playIcon = document.getElementById("play-icon");
+  const playLabel = document.getElementById("play-label");
+  const pulse = document.getElementById("pulse");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  let playing = false;
+  let seqTimer = null;
+  let rafId = null;
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    playLabel.textContent = on ? "Parar" : "Play";
+    playIcon.innerHTML = on
+      ? '<rect x="2" y="2" width="8" height="8" rx="1"></rect>'
+      : '<polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon>';
+  }
+
+  function stopPlay() {
+    if (seqTimer) { clearTimeout(seqTimer); seqTimer = null; }
+    if (playing) setPlayUI(false);
+  }
+
+  function animatePulse(pathId, color) {
+    if (rafId) cancelAnimationFrame(rafId);
+    if (still.matches) {
+      pulse.setAttribute("opacity", "0");
+      return;
+    }
+    const pathEl = document.getElementById(pathId);
+    const total = pathEl.getTotalLength();
+    pulse.setAttribute("fill", color);
+    pulse.setAttribute("opacity", "1");
+    const t0 = performance.now();
+    const dur = 720;
+    function tick(now) {
+      const k = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      const pt = pathEl.getPointAtLength(total * e);
+      pulse.setAttribute("cx", pt.x.toFixed(1));
+      pulse.setAttribute("cy", pt.y.toFixed(1));
+      if (k < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        pulse.setAttribute("opacity", "0");
+      }
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function renderStep(idx) {
+    const st = STEPS[idx];
+    btns.forEach((b, i) => b.setAttribute("aria-pressed", i === idx ? "true" : "false"));
+
+    ["n-user", "n-ctrl", "n-model", "n-db", "n-view"].forEach((id) => {
+      document.getElementById(id).classList.toggle("dim", !st.nodes.includes(id));
+    });
+
+    ["p-0", "p-1", "p-2a", "p-2b", "p-3", "p-4"].forEach((id) => {
+      const el = document.getElementById(id);
+      el.classList.remove("drawn");
+      if (st.edges.includes(id)) {
+        void el.getBoundingClientRect();
+        el.classList.add("drawn");
+      }
+    });
+
+    const kicker = document.getElementById("kicker");
+    kicker.textContent = st.kicker;
+    kicker.style.color = st.color;
+    document.getElementById("st-title").textContent = st.title;
+    document.getElementById("st-text").textContent = st.text;
+    document.getElementById("st-code").textContent = st.code;
+
+    animatePulse(st.pulsePath, st.color);
+    syncParent();
+  }
+
+  function playFrom(idx) {
+    if (!playing) return;
+    renderStep(idx);
+    const animDur = still.matches ? 0 : 750;
+    if (idx + 1 < STEPS.length) {
+      seqTimer = setTimeout(() => {
+        seqTimer = null;
+        playFrom(idx + 1);
+      }, animDur + 2000);
+    } else {
+      seqTimer = setTimeout(() => {
+        seqTimer = null;
+        setPlayUI(false);
+      }, animDur + 400);
+    }
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    setPlayUI(true);
+    playFrom(0);
+  });
+
+  btns.forEach((b) => {
+    b.addEventListener("click", () => {
+      stopPlay();
+      renderStep(parseInt(b.dataset.step, 10));
+    });
+  });
+
+  document.querySelectorAll("[data-pick]").forEach((g) => {
+    g.addEventListener("click", () => {
+      stopPlay();
+      renderStep(parseInt(g.dataset.pick, 10));
+    });
+  });
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(document.getElementById("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "mvc", height: h }, "*");
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(document.getElementById("app-root"));
+  }
+
+  window.addEventListener("load", () => {
+    renderStep(0);
+    syncParent();
+  });
+})();
+</script>
+</body>
+</html>

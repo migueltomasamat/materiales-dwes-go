@@ -1,0 +1,137 @@
+[project]
+site_name = "DWES · Desarrollo Web en Entorno Servidor (Go)"
+site_description = "Apuntes de Desarrollo Web en Entorno Servidor (2.º DAW) en Go 1.27 y Laravel for Go (beta)"
+site_url = "https://migueltomasamat.github.io/materiales-dwes-go/"
+repo_url = "https://github.com/migueltomasamat/materiales-dwes-go"
+repo_name = "migueltomasamat/materiales-dwes-go"
+copyright = "Desarrollo Web en Entorno Servidor (Go · 2.º DAW) · Versión 0.1.0-alpha.1"
+
+nav = [
+    { "Inicio" = "index.md" },
+    { "Guía del Módulo" = [
+        { "Guía didáctica" = "guia/index.md" },
+        { "Resultados de aprendizaje y rúbricas" = [
+            { "RA1 · Selección de arquitecturas" = "guia/resultados-aprendizaje/ra1.md" },
+            { "RA2 · Sintaxis Go y servidor HTTP" = "guia/resultados-aprendizaje/ra2.md" },
+            { "RA3 · Slices, maps, formularios y plantillas" = "guia/resultados-aprendizaje/ra3.md" },
+            { "RA4 · Estado, autenticación y seguridad" = "guia/resultados-aprendizaje/ra4.md" },
+            { "RA5 · Interfaces, composición y MVC" = "guia/resultados-aprendizaje/ra5.md" },
+            { "RA6 · Acceso a almacenes de datos" = "guia/resultados-aprendizaje/ra6.md" },
+            { "RA7 · Servicios web y APIs REST" = "guia/resultados-aprendizaje/ra7.md" },
+            { "RA8 · Frameworks web (Laravel Go)" = "guia/resultados-aprendizaje/ra8.md" },
+            { "RA9 · Aplicaciones híbridas y escala" = "guia/resultados-aprendizaje/ra9.md" },
+        ] },
+        { "Instrumentos de evaluación" = [
+            { "Pruebas objetivas" = "guia/instrumentos/pruebas-objetivas.md" },
+            { "Observación directa" = "guia/instrumentos/observacion-directa.md" },
+            { "Actividades entregables" = "guia/instrumentos/actividades-entregables.md" },
+            { "Exposiciones" = "guia/instrumentos/exposiciones.md" },
+        ] },
+    ] },
+    { "Temario" = [
+        { "Mapa de unidades" = "temario/index.md" },
+        { "UD1 · Arquitecturas web y ecosistema Go" = "temario/ud01/index.md" },
+        { "UD2 · Fundamentos de Go y net/http" = "temario/ud02/index.md" },
+        { "UD3 · Slices, maps, formularios y html/template" = "temario/ud03/index.md" },
+        { "UD4 · Structs, composición, interfaces y MVC" = "temario/ud04/index.md" },
+        { "UD5 · Estado, autenticación, goroutines y pruebas" = "temario/ud05/index.md" },
+        { "UD6 · Acceso a datos: database/sql y Laravel Go" = "temario/ud06/index.md" },
+        { "UD7 · Desarrollo full-stack con Laravel Go" = "temario/ud07/index.md" },
+        { "UD8 · Servicios web y APIs REST en Laravel Go" = "temario/ud08/index.md" },
+        { "UD9 · Arquitectura empresarial, System Design y BI" = "temario/ud09/index.md" },
+    ] },
+    { "Boletines" = [
+        { "Índice de boletines" = "ejercicios/index.md" },
+        { "Boletín UD1" = "ejercicios/ud01.md" },
+        { "Boletín UD2" = "ejercicios/ud02.md" },
+        { "Boletín UD3" = "ejercicios/ud03.md" },
+        { "Boletín UD4" = "ejercicios/ud04.md" },
+        { "Boletín UD5" = "ejercicios/ud05.md" },
+        { "Boletín UD6" = "ejercicios/ud06.md" },
+        { "Boletín UD7" = "ejercicios/ud07.md" },
+        { "Boletín UD8" = "ejercicios/ud08.md" },
+        { "Boletín UD9" = "ejercicios/ud09.md" },
+    ] },
+    { "Recursos" = [
+        { "Centro de recursos" = "recursos/index.md" },
+        { "Repositorios de clase" = "recursos/repositorios.md" },
+        { "Bibliografía recomendada" = "recursos/bibliografia/index.md" },
+        { "Manuales adicionales" = "recursos/manuales/index.md" },
+        { "Referencias y documentación" = "recursos/referencias.md" },
+        { "Vídeos explicativos" = "recursos/videos.md" },
+        { "Enlaces interesantes" = "recursos/enlaces.md" },
+    ] },
+    { "Versiones" = "versiones.md" },
+]
+
+extra_css = [
+    "stylesheets/extra.css",
+]
+
+extra_javascript = [
+    "javascripts/toc-toggle.js",
+    "javascripts/anatomy-embed.js",
+    "javascripts/pdf-export.js",
+    "javascripts/criterios-filter.js",
+]
+
+[project.theme]
+language = "es"
+features = [
+    "navigation.tabs",
+    "navigation.tabs.sticky",
+    "navigation.top",
+    "navigation.instant",
+    "navigation.indexes",
+    "search.suggest",
+    "search.highlight",
+    "content.code.copy",
+    "content.tabs.link",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "cyan"
+accent = "teal"
+toggle.icon = "lucide/sun"
+toggle.name = "Cambiar a modo oscuro"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "cyan"
+accent = "teal"
+toggle.icon = "lucide/moon"
+toggle.name = "Cambiar a modo claro"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.arithmatex.generic = true
+pymdownx.betterem = {}
+pymdownx.caret = {}
+pymdownx.details = {}
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.magiclink = {}
+pymdownx.mark = {}
+pymdownx.smartsymbols = {}
+pymdownx.superfences.custom_fences = [
+    { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tabbed.combine_header_slug = true
+pymdownx.tasklist.custom_checkbox = true
+pymdownx.tilde = {}

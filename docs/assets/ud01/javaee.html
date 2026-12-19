@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Arquitectura Java EE / Jakarta EE</title>
+<style>
+  /* Editorial Diagram Design tokens (adapted for light & dark Zensical sync) */
+  :root {
+    --paper: #f6f6f3;
+    --paper-2: #ecece7;
+    --card: #ffffff;
+    --ink: #242938;
+    --muted: #4f5d75;
+    --soft: #5c6782;
+    --rule: rgba(36, 41, 56, 0.14);
+    --rule-solid: #c2c6cf;
+    --accent: #bf4520;
+    --accent-tint: rgba(191, 69, 32, 0.08);
+    --link: #2e5aa8;
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+  }
+
+  body[data-theme="dark"] {
+    --paper: #1b1e25;
+    --paper-2: #242934;
+    --card: #21252e;
+    --ink: #f2f4f8;
+    --muted: #b4bccb;
+    --soft: #94a0b8;
+    --rule: rgba(242, 244, 248, 0.14);
+    --rule-solid: rgba(191, 196, 208, 0.28);
+    --accent: #f08a59;
+    --accent-tint: rgba(240, 138, 89, 0.12);
+    --link: #739fdf;
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.15);
+    --ok-fg: #052e16;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--paper);
+    border: 1px solid var(--rule-solid);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--rule);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .fig-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16.5px;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--rule-solid);
+    background: var(--paper);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--ink); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #16181d; }
+
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+  .btn.play svg { width: 11px; height: 11px; fill: currentColor; }
+
+  .canvas-wrap {
+    padding: 16px 18px 10px;
+    overflow-x: auto;
+  }
+
+  svg#jee {
+    display: block;
+    width: 100%;
+    min-width: 720px;
+    height: auto;
+  }
+
+  .zone-g {
+    cursor: pointer;
+    transition: opacity 260ms ease;
+  }
+  .zone-g.dim { opacity: 0.34; }
+
+  .conn {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.4;
+  }
+  .conn.hi {
+    stroke: var(--accent);
+    stroke-width: 2.2;
+  }
+
+  .footer {
+    display: block;
+    padding: 12px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--rule);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .footer strong { color: var(--accent); }
+  .footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--paper-2);
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig 8</span>
+        <span class="fig-title">Arquitectura multicapa Java EE / Jakarta EE</span>
+      </div>
+      <div class="controls" role="group" aria-label="Capas de Java EE">
+        <button type="button" class="btn play" id="play-btn" aria-pressed="false" title="Recorrido completo (2 s entre capas)">
+          <svg id="play-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon></svg>
+          <span id="play-label">Play</span>
+        </button>
+        <button type="button" class="btn" data-zone="0" aria-pressed="false">1. Cliente</button>
+        <button type="button" class="btn" data-zone="1" aria-pressed="false">2. Cont. Web</button>
+        <button type="button" class="btn" data-zone="2" aria-pressed="false">3. Cont. EJB</button>
+        <button type="button" class="btn" data-zone="3" aria-pressed="false">4. Capa EIS</button>
+        <button type="button" class="btn" id="all-btn" aria-pressed="true">Todo</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <svg id="jee" viewBox="0 0 880 280" role="img" aria-labelledby="jee-title jee-desc">
+        <title id="jee-title">Arquitectura de contenedores Java EE / Jakarta EE</title>
+        <desc id="jee-desc">Esquema arquitectónico que conecta la capa cliente, el servidor Java EE con sus contenedores Web y EJB, y la capa de sistemas empresariales EIS.</desc>
+        <defs>
+          <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="0.8" fill="var(--rule-solid)" opacity="0.5"/>
+          </pattern>
+          <marker id="ar-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--muted)"/>
+          </marker>
+          <marker id="ar-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--accent)"/>
+          </marker>
+        </defs>
+
+        <!-- Dotted editorial paper backdrop -->
+        <rect x="0" y="0" width="880" height="280" fill="url(#dots)"/>
+
+        <!-- Outer App Server Boundary (Focal container) -->
+        <rect x="220" y="20" width="436" height="236" rx="8" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="5,4"/>
+        <rect x="336" y="12" width="204" height="16" rx="2" fill="var(--paper)"/>
+        <text x="438" y="23" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="700" fill="var(--accent)" letter-spacing="0.14em">SERVIDOR JAVA EE / JAKARTA EE</text>
+
+        <!-- Connectors drawn BEFORE boxes (strictly orthogonal, opaque label masks) -->
+        <path id="c-01" class="conn" d="M 164 138 H 244" marker-end="url(#ar-m)"/>
+        <rect x="174" y="118" width="58" height="14" rx="2" fill="var(--paper)"/>
+        <text x="203" y="128" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="600" fill="var(--link)">HTTP / TLS</text>
+
+        <path id="c-12" class="conn" d="M 416 138 H 460" marker-end="url(#ar-m)"/>
+        <rect x="421" y="118" width="34" height="14" rx="2" fill="var(--paper)"/>
+        <text x="438" y="128" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="600" fill="var(--muted)">CDI</text>
+
+        <path id="c-23" class="conn" d="M 632 138 H 704" marker-end="url(#ar-m)"/>
+        <rect x="641" y="118" width="54" height="14" rx="2" fill="var(--paper)"/>
+        <text x="668" y="128" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="600" fill="var(--link)">JDBC / JPA</text>
+
+        <!-- Zone 0: Client Tier -->
+        <g class="zone-g" id="z-0" data-pick="0">
+          <rect x="20" y="52" width="144" height="184" rx="8" fill="var(--paper-2)" stroke="var(--rule-solid)" stroke-width="1"/>
+          <rect x="36" y="45" width="76" height="14" rx="2" fill="var(--paper)"/>
+          <text x="74" y="55" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8" font-weight="700" fill="var(--soft)" letter-spacing="0.1em">CAPA CLIENTE</text>
+
+          <rect x="34" y="76" width="116" height="62" rx="6" fill="var(--card)" stroke="var(--rule-solid)" stroke-width="1.2"/>
+          <text x="46" y="102" font-size="12" font-weight="650" fill="var(--ink)">Navegador Web</text>
+          <text x="46" y="121" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--muted)">HTML · CSS · JS</text>
+
+          <rect x="34" y="154" width="116" height="62" rx="6" fill="var(--card)" stroke="var(--rule-solid)" stroke-width="1.2"/>
+          <text x="46" y="180" font-size="12" font-weight="650" fill="var(--ink)">App Cliente</text>
+          <text x="46" y="199" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--muted)">Móvil / Escritorio</text>
+        </g>
+
+        <!-- Zone 1: Web Container -->
+        <g class="zone-g" id="z-1" data-pick="1">
+          <rect x="244" y="52" width="172" height="184" rx="8" fill="var(--card)" stroke="var(--accent)" stroke-width="1.5"/>
+          <rect x="258" y="64" width="104" height="15" rx="2" fill="var(--accent-tint)"/>
+          <text x="310" y="75" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8" font-weight="700" fill="var(--accent)" letter-spacing="0.1em">CONTENEDOR WEB</text>
+
+          <rect x="258" y="92" width="144" height="58" rx="6" fill="var(--paper)" stroke="var(--rule-solid)"/>
+          <text x="270" y="116" font-size="12" font-weight="650" fill="var(--ink)">Servlets / JAX-RS</text>
+          <text x="270" y="134" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--muted)">Controladores y REST</text>
+
+          <rect x="258" y="162" width="144" height="58" rx="6" fill="var(--paper)" stroke="var(--rule-solid)"/>
+          <text x="270" y="186" font-size="12" font-weight="650" fill="var(--ink)">JSP / Faces (JSF)</text>
+          <text x="270" y="204" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--muted)">Vistas dinámicas</text>
+        </g>
+
+        <!-- Zone 2: Business / EJB Container -->
+        <g class="zone-g" id="z-2" data-pick="2">
+          <rect x="460" y="52" width="172" height="184" rx="8" fill="var(--card)" stroke="var(--link)" stroke-width="1.5"/>
+          <rect x="474" y="64" width="104" height="15" rx="2" fill="var(--paper-2)"/>
+          <text x="526" y="75" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8" font-weight="700" fill="var(--link)" letter-spacing="0.1em">CONTENEDOR EJB</text>
+
+          <rect x="474" y="92" width="144" height="58" rx="6" fill="var(--paper)" stroke="var(--rule-solid)"/>
+          <text x="486" y="116" font-size="12" font-weight="650" fill="var(--ink)">Enterprise Beans</text>
+          <text x="486" y="134" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--muted)">Lógica + transacciones</text>
+
+          <rect x="474" y="162" width="144" height="58" rx="6" fill="var(--paper)" stroke="var(--rule-solid)"/>
+          <text x="486" y="186" font-size="11.2" font-weight="650" fill="var(--ink)">JPA · Seguridad · JMS</text>
+          <text x="486" y="204" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--muted)">Servicios de plataforma</text>
+        </g>
+
+        <!-- Zone 3: EIS / Data Tier -->
+        <g class="zone-g" id="z-3" data-pick="3">
+          <rect x="704" y="52" width="156" height="184" rx="8" fill="var(--paper-2)" stroke="var(--rule-solid)" stroke-width="1"/>
+          <rect x="720" y="45" width="96" height="14" rx="2" fill="var(--paper)"/>
+          <text x="768" y="55" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8" font-weight="700" fill="var(--soft)" letter-spacing="0.1em">CAPA EIS / DATOS</text>
+
+          <rect x="718" y="76" width="128" height="62" rx="6" fill="var(--card)" stroke="var(--rule-solid)" stroke-width="1.2"/>
+          <text x="730" y="102" font-size="12" font-weight="650" fill="var(--ink)">BBDD Relacional</text>
+          <text x="730" y="121" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--muted)">Oracle · Postgres</text>
+
+          <rect x="718" y="154" width="128" height="62" rx="6" fill="var(--card)" stroke="var(--rule-solid)" stroke-width="1.2"/>
+          <text x="730" y="180" font-size="12" font-weight="650" fill="var(--ink)">Sistemas ERP</text>
+          <text x="730" y="199" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--muted)">Servicios externos</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="footer" id="footer-text" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const INFO = [
+    {
+      edges: ["c-01"],
+      text: "<strong>1. Capa Cliente:</strong> Navegadores web o aplicaciones de escritorio/móvil que envían peticiones por <code>HTTP / HTTPS</code> al servidor Java EE."
+    },
+    {
+      edges: ["c-01", "c-12"],
+      text: "<strong>2. Contenedor Web (p. ej. Apache Tomcat / WildFly):</strong> Gestiona el ciclo de vida de <code>Servlets</code>, APIs <code>JAX-RS</code> y páginas <code>JSP / JSF</code> que atienden las peticiones HTTP."
+    },
+    {
+      edges: ["c-12", "c-23"],
+      text: "<strong>3. Contenedor EJB (Negocio):</strong> Ejecuta la lógica empresarial, transacciones distribuidas, colas de mensajería (<code>JMS</code>) y mapeo objeto-relacional (<code>JPA</code>)."
+    },
+    {
+      edges: ["c-23"],
+      text: "<strong>4. Capa EIS (Enterprise Information Systems):</strong> Bases de datos corporativas, sistemas ERP y servicios heredados accedidos mediante conectores estándar como <code>JDBC</code>."
+    }
+  ];
+
+  const ALL_TEXT = "<strong>Java EE / Jakarta EE:</strong> Plataforma empresarial basada en <em>contenedores</em> que proporcionan de serie escalabilidad, seguridad, transacciones y tolerancia a fallos. Pulsa cualquier capa o <strong>Play</strong> para recorrerla.";
+
+  const zoneBtns = Array.from(document.querySelectorAll("[data-zone]"));
+  const allBtn = document.getElementById("all-btn");
+  const playBtn = document.getElementById("play-btn");
+  const playIcon = document.getElementById("play-icon");
+  const playLabel = document.getElementById("play-label");
+  const footer = document.getElementById("footer-text");
+
+  let playing = false;
+  let seqTimer = null;
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    playLabel.textContent = on ? "Parar" : "Play";
+    playIcon.innerHTML = on
+      ? '<rect x="2" y="2" width="8" height="8" rx="1"></rect>'
+      : '<polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon>';
+  }
+
+  function stopPlay() {
+    if (seqTimer) { clearTimeout(seqTimer); seqTimer = null; }
+    if (playing) setPlayUI(false);
+  }
+
+  function showZone(idx) {
+    zoneBtns.forEach((b, i) => b.setAttribute("aria-pressed", i === idx ? "true" : "false"));
+    allBtn.setAttribute("aria-pressed", idx === -1 ? "true" : "false");
+
+    [0, 1, 2, 3].forEach((i) => {
+      document.getElementById("z-" + i).classList.toggle("dim", idx !== -1 && idx !== i);
+    });
+
+    ["c-01", "c-12", "c-23"].forEach((id) => {
+      const el = document.getElementById(id);
+      const hi = idx !== -1 && INFO[idx].edges.includes(id);
+      el.classList.toggle("hi", hi);
+      el.setAttribute("marker-end", hi ? "url(#ar-a)" : "url(#ar-m)");
+    });
+
+    footer.innerHTML = idx === -1 ? ALL_TEXT : INFO[idx].text;
+    syncParent();
+  }
+
+  function playFrom(idx) {
+    if (!playing) return;
+    showZone(idx);
+    if (idx + 1 < INFO.length) {
+      seqTimer = setTimeout(() => { seqTimer = null; playFrom(idx + 1); }, 2000);
+    } else {
+      seqTimer = setTimeout(() => {
+        seqTimer = null;
+        setPlayUI(false);
+        showZone(-1);
+      }, 2000);
+    }
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); showZone(-1); return; }
+    setPlayUI(true);
+    playFrom(0);
+  });
+
+  zoneBtns.forEach((b) => {
+    b.addEventListener("click", () => {
+      stopPlay();
+      showZone(parseInt(b.dataset.zone, 10));
+    });
+  });
+
+  document.querySelectorAll("[data-pick]").forEach((g) => {
+    g.addEventListener("click", () => {
+      stopPlay();
+      showZone(parseInt(g.dataset.pick, 10));
+    });
+  });
+
+  allBtn.addEventListener("click", () => {
+    stopPlay();
+    showZone(-1);
+  });
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(document.getElementById("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "javaee", height: h }, "*");
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(document.getElementById("app-root"));
+  }
+
+  window.addEventListener("load", () => {
+    showZone(-1);
+    syncParent();
+  });
+})();
+</script>
+</body>
+</html>

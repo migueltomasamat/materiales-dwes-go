@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ciclo de vida HTTP en Laravel for Go</title>
+<style>
+  :root{
+    --bg:#ffffff; --panel:#f8fafc; --card:#ffffff; --ink:#0f172a; --muted:#475569;
+    --line:#cbd5e1; --accent:#0e7490; --accent-soft:#ecfeff; --ok:#15803d; --ok-bg:#dcfce7; --ok-fg:#14532d;
+    --chip:#e2e8f0;
+  }
+  [data-theme="dark"]{
+    --bg:#0f172a; --panel:#1e293b; --card:#0b1220; --ink:#f1f5f9; --muted:#94a3b8;
+    --line:#334155; --accent:#22d3ee; --accent-soft:#083344; --ok:#4ade80; --ok-bg:#86efac; --ok-fg:#052e16;
+    --chip:#1e293b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;max-width:980px;margin:0 auto}
+  .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .title{font-weight:800;font-size:1rem}
+  .sub{font-size:.82rem;color:var(--muted)}
+  .controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:.8rem;font-weight:600;cursor:pointer}
+  button.play{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok)}
+  button.active{background:var(--accent);color:#042f2e;border-color:var(--accent)}
+  [data-theme="light"] button.active{color:#fff}
+  .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+  @media(max-width:820px){.flow{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:480px){.flow{grid-template-columns:1fr}}
+  .node{border:2px solid var(--line);border-radius:12px;background:var(--card);padding:10px;opacity:.55;transition:all .25s;position:relative}
+  .node.lit{opacity:1;border-color:var(--accent);background:var(--accent-soft);transform:translateY(-2px)}
+  .num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;background:var(--chip);font-size:.74rem;font-weight:800;margin-bottom:6px;color:var(--accent)}
+  .node.lit .num{background:var(--accent);color:#042f2e}
+  [data-theme="light"] .node.lit .num{color:#fff}
+  .node h3{margin:0 0 4px;font-size:.84rem}
+  .node p{margin:0;font-size:.75rem;color:var(--muted);line-height:1.38}
+  .detail{border-left:4px solid var(--accent);background:var(--card);border-radius:0 10px 10px 0;padding:12px 14px;font-size:.85rem;line-height:1.5}
+  .foot{display:flex;justify-content:space-between;margin-top:10px;font-size:.78rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="top">
+    <div>
+      <div class="title">Ciclo de vida de una petición en Laravel for Go v0.4.0 (UD7 · DAWmobiliaria)</div>
+      <div class="sub">De <code>bootstrap/app.go</code> a <code>web.Response</code> pasando por middlewares, validación y cola</div>
+    </div>
+    <div class="controls">
+      <button class="play" id="btnPlay" type="button">▶ Play</button>
+      <button data-step="0" class="active" type="button">1. Bootstrap</button>
+      <button data-step="1" type="button">2. Router + MW</button>
+      <button data-step="2" type="button">3. Auth + Validate</button>
+      <button data-step="3" type="button">4. Modelo + Queue</button>
+      <button data-step="4" type="button">5. Respuesta</button>
+      <button id="btnReset" type="button">Reiniciar</button>
+    </div>
+  </div>
+  <div class="flow">
+    <div class="node lit" id="n0"><div class="num">1</div><h3><code>bootstrap/app.go</code></h3><p>Registra drivers SQL, rutas, <code>migrations.All</code>, <code>jobs.All</code> y <code>workflows.All</code> en compilación.</p></div>
+    <div class="node" id="n1"><div class="num">2</div><h3>Router + Middleware</h3><p><code>routes/web.go</code> y <code>routes/api.go</code> aplican <code>ThrottlePerMinute(60)</code> y <code>auth.Via</code>.</p></div>
+    <div class="node" id="n2"><div class="num">3</div><h3>Política + Validación</h3><p><code>auth.Authorize</code> comprueba rol admin y <code>r.Validate[T]()</code> devuelve <code>422</code> si falla.</p></div>
+    <div class="node" id="n3"><div class="num">4</div><h3>Dominio + Cola</h3><p>Persiste <code>models.Inmueble</code> con <code>model.Create</code> y encola <code>jobs.SincronizarCatastro</code>.</p></div>
+    <div class="node" id="n4"><div class="num">5</div><h3><code>web.Response</code></h3><p>Devuelve <code>web.JSON(...).WithStatus(201)</code> en API o página Inertia v3 + React en web.</p></div>
+  </div>
+  <div class="detail" id="detail"></div>
+  <div class="foot">
+    <span>Binario único compilado en Go 1.27: arranque en milisegundos y verificación estática en cada ruta.</span>
+    <span id="stepLabel">Paso 1 / 5</span>
+  </div>
+</div>
+<script>
+const STEPS = [
+  "<strong>1. Arranque explícito (sin reflexión mágica):</strong> <code>bootstrap/app.go</code> declara explícitamente drivers (<code>postgres.Driver</code>, <code>sqlite.Driver</code>), rutas web/API, migraciones, trabajos en cola y <em>workflows</em>. Si falta un paquete o una firma no coincide, <code>go build</code> avisa antes de desplegar.",
+  "<strong>2. Enrutado y cadena de middlewares:</strong> una petición <code>POST /api/inmuebles</code> pasa primero por <code>middleware.ThrottlePerMinute(60)</code> (límite de tasa) y luego por el guard <em>stateless</em> <code>auth.Via(apitokens.User)</code> que valida el token Bearer SHA-256 sin tocar cookies de sesión.",
+  "<strong>3. Autorización y validación tipada:</strong> el handler ejecuta <code>auth.Authorize(r, models.CreateInmueble)</code> (<code>403 Forbidden</code> si no es administrador) y <code>r.Validate[CrearInmueble]()</code> con <code>model.Exists[models.Ciudad](\"id\")</code> y <code>model.Unique[models.Inmueble](\"referencia_catastral\")</code>.",
+  "<strong>4. Lógica de negocio y trabajo diferido:</strong> tras normalizar la referencia con el dominio puro <code>domain.NuevaReferenciaCatastral</code>, guarda el inmueble en BD y despacha <code>queue.Dispatch(r, jobs.SincronizarCatastro{...})</code> para que la llamada externa no bloquee la respuesta.",
+  "<strong>5. Respuesta tipada (API o Inertia v3 + React):</strong> las rutas API devuelven <code>web.JSON(inmueble).WithStatus(http.StatusCreated)</code> omitiendo campos <code>json:\"-\"</code>; las rutas web devuelven <code>inertia.Render(r, \"Inmuebles/Index\", ...)</code> hidratando React sin duplicar una SPA independiente."
+];
+let cur = 0, timer = null;
+const id = new URLSearchParams(location.search).get("id") || "ciclo-laravel-go";
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sendHeight(){
+  const h = Math.ceil(document.getElementById("root").getBoundingClientRect().height + 28);
+  parent.postMessage({ type:"anatomy-resize", id, height:h }, "*");
+}
+function render(i){
+  cur = i;
+  for(let k=0;k<5;k++) document.getElementById("n"+k).classList.toggle("lit", k===i);
+  document.getElementById("detail").innerHTML = STEPS[i];
+  document.getElementById("stepLabel").textContent = `Paso ${i+1} / 5`;
+  document.querySelectorAll("button[data-step]").forEach(b=>b.classList.toggle("active", Number(b.dataset.step)===i));
+  sendHeight();
+}
+function stopPlay(){ if(timer){ clearInterval(timer); timer=null; document.getElementById("btnPlay").textContent="▶ Play"; } }
+document.querySelectorAll("button[data-step]").forEach(b=>b.addEventListener("click", ()=>{ stopPlay(); render(Number(b.dataset.step)); }));
+document.getElementById("btnReset").addEventListener("click", ()=>{ stopPlay(); render(0); });
+document.getElementById("btnPlay").addEventListener("click", ()=>{
+  if(timer){ stopPlay(); return; }
+  document.getElementById("btnPlay").textContent = "⏸ Pausa";
+  if(cur === 4) render(0);
+  timer = setInterval(()=>{ if(cur < 4) render(cur+1); else stopPlay(); }, reduced ? 800 : 2000);
+});
+window.addEventListener("message", e=>{
+  if(e.data && e.data.type === "anatomy-theme"){
+    document.documentElement.dataset.theme = e.data.theme === "dark" ? "dark" : "light";
+    sendHeight();
+  }
+});
+new ResizeObserver(sendHeight).observe(document.getElementById("root"));
+render(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{{define "content"}}
+  {{if .Error}}
+    <p style="color:#c00">{{.Error}}</p>
+  {{end}}
+  <form method="POST" action="/login">
+    <label>Email <input name="email" type="email" required></label><br>
+    <label>Contraseña <input name="password" type="password" required></label><br>
+    <button type="submit">Entrar</button>
+  </form>
+{{end}}

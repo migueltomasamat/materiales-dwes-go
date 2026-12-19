@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Página estática vs. Página dinámica</title>
+<style>
+  :root {
+    --ease-std: cubic-bezier(0.2, 0, 0, 1);
+    --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --ease-gentle: cubic-bezier(0.4, 0, 0.2, 1);
+
+    --bg: #ffffff;
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+    --accent-glow: rgba(37, 99, 235, 0.18);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+    --shadow-active: 0 10px 26px rgba(37, 99, 235, 0.12), 0 2px 6px rgba(15, 23, 42, 0.05);
+    --line: #cbd5e1;
+    --pill-bg: #f1f5f9;
+  }
+
+  body[data-theme="dark"] {
+    --bg: #16181d;
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --border-strong: #3f4756;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.14);
+    --accent-glow: rgba(96, 165, 250, 0.22);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.14);
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+    --shadow-active: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(96, 165, 250, 0.35);
+    --line: #3b4252;
+    --pill-bg: #13161b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    width: 100%;
+    padding: 2px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  /* Header bar with mode segmented control */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .fig-title {
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--fg);
+  }
+
+  .controls-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .segmented {
+    position: relative;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--pill-bg);
+    border: 1px solid var(--border);
+  }
+
+  .seg-indicator {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    border-radius: 6px;
+    background: var(--card);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    transition: transform 280ms var(--ease-std), width 280ms var(--ease-std);
+    pointer-events: none;
+  }
+
+  .seg-btn {
+    position: relative;
+    z-index: 1;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 180ms var(--ease-std);
+  }
+
+  .seg-btn:hover { color: var(--fg); }
+  .seg-btn[aria-selected="true"] { color: var(--accent); }
+
+  .replay-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 160ms var(--ease-std), color 160ms var(--ease-std), transform 140ms var(--ease-std);
+  }
+
+  .replay-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .replay-btn:active {
+    transform: scale(0.96);
+  }
+
+  /* Main airy stage */
+  .stage {
+    position: relative;
+    padding: 34px 28px 28px;
+    min-height: 290px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Ambient layer: soft calm radial glow following active node */
+  .ambient-aura {
+    position: absolute;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+    pointer-events: none;
+    top: 50%;
+    left: 16%;
+    transform: translate(-50%, -50%);
+    opacity: 0.7;
+    transition: left 640ms var(--ease-gentle), opacity 400ms var(--ease-gentle);
+    animation: breathe 4.2s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    0%, 100% { transform: translate(-50%, -50%) scale(0.94); opacity: 0.55; }
+    50% { transform: translate(-50%, -50%) scale(1.06); opacity: 0.85; }
+  }
+
+  /* 3-node choreography row */
+  .flow {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(160px, 1fr) minmax(70px, 0.65fr) minmax(160px, 1fr) minmax(70px, 0.65fr) minmax(160px, 1fr);
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+  }
+
+  /* Node cards */
+  .node {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 16px 14px;
+    box-shadow: var(--shadow-sm);
+    transition:
+      transform 340ms var(--ease-emph),
+      border-color 280ms var(--ease-std),
+      box-shadow 340ms var(--ease-std),
+      opacity 300ms var(--ease-std);
+    opacity: 0.74;
+  }
+
+  .node.is-active {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.015);
+    border-color: var(--accent);
+    box-shadow: var(--shadow-active);
+  }
+
+  .node.is-done {
+    opacity: 1;
+    border-color: var(--ok);
+  }
+
+  .node-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .node-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: var(--pill-bg);
+    color: var(--muted);
+    transition: background-color 260ms var(--ease-std), color 260ms var(--ease-std), transform 260ms var(--ease-emph);
+  }
+
+  .node.is-active .node-icon {
+    background: var(--accent-soft);
+    color: var(--accent);
+    transform: scale(1.06);
+  }
+
+  .node.is-done .node-icon {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+
+  .node-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--muted);
+    transition: background-color 240ms var(--ease-std), color 240ms var(--ease-std);
+  }
+
+  .node.is-active .node-badge {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .node.is-done .node-badge {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+
+  .node-title {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--fg);
+    margin-bottom: 3px;
+  }
+
+  .node-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.35;
+    min-height: 30px;
+  }
+
+  /* Miniature live screen / payload preview inside nodes */
+  .mini-box {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: var(--pill-bg);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 54px;
+    justify-content: center;
+  }
+
+  .mini-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    opacity: 0.45;
+    transform: translateY(4px);
+    transition: opacity 260ms var(--ease-std), transform 280ms var(--ease-emph), color 220ms var(--ease-std);
+  }
+
+  .mini-line.show {
+    opacity: 1;
+    transform: translateY(0);
+    color: var(--fg);
+  }
+
+  .mini-line.accent { color: var(--accent); }
+  .mini-line.ok { color: var(--ok); }
+
+  .bar-track {
+    height: 4px;
+    border-radius: 99px;
+    background: var(--border);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: var(--accent);
+    transition: width 360ms var(--ease-emph), background-color 240ms var(--ease-std);
+  }
+
+  .bar-fill.ok { background: var(--ok); }
+
+  /* Connectors between nodes */
+  .lane {
+    position: relative;
+    height: 68px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 4px;
+  }
+
+  .track {
+    position: relative;
+    height: 2px;
+    background: var(--line);
+    border-radius: 2px;
+    margin: 13px 0;
+  }
+
+  .track::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid var(--line);
+    border-right: 2px solid var(--line);
+    transition: border-color 240ms var(--ease-std);
+  }
+
+  .track.fwd::after {
+    right: 0;
+    transform: rotate(45deg);
+  }
+
+  .track.rev::after {
+    left: 0;
+    transform: rotate(-135deg);
+  }
+
+  .track.is-lit {
+    background: var(--accent);
+  }
+  .track.is-lit::after {
+    border-color: var(--accent);
+  }
+
+  .track.is-ok {
+    background: var(--ok);
+  }
+  .track.is-ok::after {
+    border-color: var(--ok);
+  }
+
+  /* Animated data capsule (Primary Hero Element) */
+  .packet {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    transform: translate(-50%, -50%) scale(0.85);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 3px 10px var(--accent-glow);
+    opacity: 0;
+    pointer-events: none;
+    transition: left 620ms var(--ease-std), opacity 200ms var(--ease-std), transform 240ms var(--ease-emph), background-color 200ms;
+  }
+
+  .packet.ok {
+    background: var(--ok);
+    box-shadow: 0 3px 10px var(--ok-soft);
+  }
+
+  .packet.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  /* Bottom narrative + clickable step pills */
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+
+  .narrative {
+    font-size: 12.5px;
+    color: var(--fg);
+    line-height: 1.4;
+    flex: 1 1 280px;
+  }
+
+  .narrative strong { color: var(--accent); }
+
+  .step-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .step-pill {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: border-color 180ms var(--ease-std), color 180ms var(--ease-std), background-color 180ms var(--ease-std), transform 140ms var(--ease-std);
+  }
+
+  .step-pill:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+
+  .step-pill[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  .step-pill:active { transform: scale(0.96); }
+
+  @media (max-width: 720px) {
+    .stage { padding: 22px 14px; }
+    .flow {
+      grid-template-columns: 1fr;
+      gap: 6px;
+      max-width: 360px;
+    }
+    .lane {
+      height: 36px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+    .track {
+      width: 2px;
+      height: 30px;
+      margin: 0;
+    }
+    .track.fwd::after {
+      right: auto; top: auto; bottom: 0; left: -3px;
+      transform: rotate(135deg);
+    }
+    .track.rev::after {
+      left: -3px; top: 0;
+      transform: rotate(-45deg);
+    }
+    .packet { display: none; }
+    .ambient-aura { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ambient-aura { animation: none; }
+    .node, .packet, .bar-fill, .mini-line, .seg-indicator { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap" id="app-root">
+  <div class="card">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig 2</span>
+        <span class="fig-title">Página estática vs. Página dinámica</span>
+      </div>
+      <div class="controls-right">
+        <div class="segmented" role="tablist" aria-label="Tipo de generación de página web">
+          <div class="seg-indicator" id="seg-indicator"></div>
+          <button type="button" class="seg-btn" role="tab" data-mode="static" aria-selected="true">Estática (HTML)</button>
+          <button type="button" class="seg-btn" role="tab" data-mode="server" aria-selected="false">Dinámica · Servidor</button>
+          <button type="button" class="seg-btn" role="tab" data-mode="rest" aria-selected="false">Dinámica · API REST</button>
+        </div>
+        <button type="button" class="replay-btn" id="replay-btn" title="Reproducir secuencia completa">↻ Repetir</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="ambient-aura" id="aura"></div>
+      <div class="flow">
+        <!-- Node 0: Browser -->
+        <div class="node" id="node-0">
+          <div class="node-head">
+            <div class="node-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+            </div>
+            <span class="node-badge" id="n0-badge">Cliente</span>
+          </div>
+          <div class="node-title" id="n0-title">Navegador web</div>
+          <div class="node-sub" id="n0-sub">Solicita la página y dibuja el resultado.</div>
+          <div class="mini-box" id="n0-box">
+            <div class="mini-line" id="n0-l1"></div>
+            <div class="mini-line" id="n0-l2"></div>
+            <div class="bar-track"><div class="bar-fill" id="n0-bar"></div></div>
+          </div>
+        </div>
+
+        <!-- Lane 0-1 -->
+        <div class="lane">
+          <div class="track fwd" id="t0-fwd"><span class="packet" id="p0-fwd">GET</span></div>
+          <div class="track rev" id="t0-rev"><span class="packet ok" id="p0-rev">HTML</span></div>
+        </div>
+
+        <!-- Node 1: Server / Engine -->
+        <div class="node" id="node-1">
+          <div class="node-head">
+            <div class="node-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            </div>
+            <span class="node-badge" id="n1-badge">Servidor</span>
+          </div>
+          <div class="node-title" id="n1-title">Servidor web</div>
+          <div class="node-sub" id="n1-sub">Atiende peticiones HTTP.</div>
+          <div class="mini-box" id="n1-box">
+            <div class="mini-line" id="n1-l1"></div>
+            <div class="mini-line" id="n1-l2"></div>
+            <div class="bar-track"><div class="bar-fill" id="n1-bar"></div></div>
+          </div>
+        </div>
+
+        <!-- Lane 1-2 -->
+        <div class="lane">
+          <div class="track fwd" id="t1-fwd"><span class="packet" id="p1-fwd">SQL</span></div>
+          <div class="track rev" id="t1-rev"><span class="packet ok" id="p1-rev">Datos</span></div>
+        </div>
+
+        <!-- Node 2: Disk / DB / REST API -->
+        <div class="node" id="node-2">
+          <div class="node-head">
+            <div class="node-icon" id="n2-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+            </div>
+            <span class="node-badge" id="n2-badge">Origen</span>
+          </div>
+          <div class="node-title" id="n2-title">Archivos en disco</div>
+          <div class="node-sub" id="n2-sub">HTML y CSS fijos ya preparados.</div>
+          <div class="mini-box" id="n2-box">
+            <div class="mini-line" id="n2-l1"></div>
+            <div class="mini-line" id="n2-l2"></div>
+            <div class="bar-track"><div class="bar-fill" id="n2-bar"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="narrative" id="narrative" aria-live="polite"></div>
+      <div class="step-pills" role="group" aria-label="Pasos de la secuencia">
+        <button type="button" class="step-pill" data-step="0" aria-pressed="true">1 · Petición</button>
+        <button type="button" class="step-pill" data-step="1" aria-pressed="false">2 · Generación</button>
+        <button type="button" class="step-pill" data-step="2" aria-pressed="false">3 · Entrega</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const ICONS = {
+    disk: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+    db: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>',
+    api: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+  };
+
+  const MODES = {
+    static: {
+      nodes: [
+        { badge: "HTML + CSS", title: "Navegador web", sub: "Pide un archivo fijo sin lógica de servidor." },
+        { badge: "HTTP", title: "Servidor web", sub: "Localiza el fichero y lo envía tal cual." },
+        { badge: "Disco", title: "Archivo estático", sub: "Documento pregenerado igual para todos.", icon: "disk" },
+      ],
+      packets: { p0f: "GET /index.html", p0r: "index.html", p1f: "Leer", p1r: "HTML fijo" },
+      steps: [
+        {
+          aura: "18%",
+          active: [0], done: [],
+          lit: ["t0-fwd"], ok: [],
+          pkt: { id: "p0-fwd", from: 15, to: 85 },
+          box: [
+            ["GET /index.html", "Solicitando recurso...", 38, false],
+            ["Esperando petición", "—", 0, false],
+            ["index.html (4 KB)", "styles.css (2 KB)", 0, false],
+          ],
+          text: "<strong>1. Petición:</strong> El navegador solicita <code>index.html</code> directamente al servidor web.",
+        },
+        {
+          aura: "68%",
+          active: [1, 2], done: [],
+          lit: ["t1-fwd"], ok: ["t1-rev"],
+          pkt: { id: "p1-rev", from: 85, to: 15 },
+          box: [
+            ["GET /index.html", "Esperando archivo...", 55, false],
+            ["Sin procesamiento", "Lectura directa (2 ms)", 100, false],
+            ["index.html listo", "Contenido idéntico", 100, true],
+          ],
+          text: "<strong>2. Lectura directa:</strong> No se ejecuta ningún lenguaje de servidor; el servidor lee el HTML fijo del disco.",
+        },
+        {
+          aura: "18%",
+          active: [0], done: [0, 1],
+          lit: [], ok: ["t0-rev"],
+          pkt: { id: "p0-rev", from: 85, to: 15 },
+          box: [
+            ["200 OK · Estática", "Mismo HTML para todos", 100, true],
+            ["Archivo servido", "Latencia mínima", 100, true],
+            ["index.html (4 KB)", "Sin cambios", 100, true],
+          ],
+          text: "<strong>3. Entrega inmediata:</strong> El navegador recibe el HTML + CSS fijos y los dibuja tal cual.",
+        },
+      ],
+    },
+    server: {
+      nodes: [
+        { badge: "Cliente", title: "Navegador web", sub: "Recibe el HTML ya construido a medida." },
+        { badge: "PHP / Rust", title: "Servidor + Motor", sub: "Ejecuta código y ensambla la página HTML." },
+        { badge: "BBDD", title: "Base de datos", sub: "Almacena usuarios, productos y estado.", icon: "db" },
+      ],
+      packets: { p0f: "GET /perfil.php", p0r: "HTML dinámico", p1f: "SELECT SQL", p1r: "Filas" },
+      steps: [
+        {
+          aura: "18%",
+          active: [0], done: [],
+          lit: ["t0-fwd"], ok: [],
+          pkt: { id: "p0-fwd", from: 15, to: 85 },
+          box: [
+            ["GET /perfil.php", "Cookie de sesión", 32, false],
+            ["Recibiendo petición", "Preparando PHP...", 25, false],
+            ["Tabla: usuarios", "Tabla: pedidos", 0, false],
+          ],
+          text: "<strong>1. Petición:</strong> El cliente solicita una ruta dinámica (<code>/perfil.php</code>) al servidor.",
+        },
+        {
+          aura: "66%",
+          active: [1, 2], done: [],
+          lit: ["t1-fwd"], ok: ["t1-rev"],
+          pkt: { id: "p1-rev", from: 85, to: 15 },
+          box: [
+            ["GET /perfil.php", "Esperando HTML...", 58, false],
+            ["Ejecutando código", "Construyendo HTML...", 85, false],
+            ["SELECT * FROM ...", "3 pedidos de Ana", 100, true],
+          ],
+          text: "<strong>2. Generación en servidor:</strong> El motor (PHP/Rust) consulta la base de datos y genera el HTML personalizado al vuelo.",
+        },
+        {
+          aura: "18%",
+          active: [0], done: [0, 1],
+          lit: [], ok: ["t0-rev"],
+          pkt: { id: "p0-rev", from: 85, to: 15 },
+          box: [
+            ["200 OK · Hola, Ana", "3 pedidos activos", 100, true],
+            ["HTML generado", "Enviado al cliente", 100, true],
+            ["Consulta cerrada", "Datos actualizados", 100, true],
+          ],
+          text: "<strong>3. Entrega dinámica:</strong> Cada usuario recibe un HTML distinto generado en el servidor para esa petición.",
+        },
+      ],
+    },
+    rest: {
+      nodes: [
+        { badge: "HTML + JS", title: "Navegador (JS)", sub: "Ejecuta fetch() y actualiza el DOM sin recargar." },
+        { badge: "REST API", title: "Servicio REST", sub: "Expone endpoints y devuelve datos en JSON." },
+        { badge: "BBDD / Terceros", title: "Origen de datos", sub: "Base de datos o servicio externo consultado.", icon: "api" },
+      ],
+      packets: { p0f: "fetch('/api')", p0r: "200 · JSON", p1f: "Consulta", p1r: "Registros" },
+      steps: [
+        {
+          aura: "18%",
+          active: [0], done: [],
+          lit: ["t0-fwd"], ok: [],
+          pkt: { id: "p0-fwd", from: 15, to: 85 },
+          box: [
+            ["fetch('/api/items')", "Llamada JS asíncrona", 38, false],
+            ["Endpoint /api/items", "Esperando consulta...", 20, false],
+            ["Catálogo externo", "En espera", 0, false],
+          ],
+          text: "<strong>1. Invocación desde JS:</strong> Con el HTML/JS ya cargado, el navegador lanza una petición asíncrona <code>fetch()</code> al servicio REST.",
+        },
+        {
+          aura: "66%",
+          active: [1, 2], done: [],
+          lit: ["t1-fwd"], ok: ["t1-rev"],
+          pkt: { id: "p1-rev", from: 85, to: 15 },
+          box: [
+            ["fetch('/api/items')", "Interfaz sigue activa", 62, false],
+            ["Serializando JSON", "Sin generar HTML", 88, false],
+            ["Datos recuperados", "[{id:1, pvp:29}]", 100, true],
+          ],
+          text: "<strong>2. Respuesta en datos (JSON):</strong> El servicio REST obtiene la información y prepara una respuesta ligera en <code>JSON</code> (no HTML).",
+        },
+        {
+          aura: "18%",
+          active: [0], done: [0, 1],
+          lit: [], ok: ["t0-rev"],
+          pkt: { id: "p0-rev", from: 85, to: 15 },
+          box: [
+            ["DOM actualizado", "Contenido dinámico", 100, true],
+            ["200 OK · JSON", "Servicio desacoplado", 100, true],
+            ["Consulta cerrada", "Datos actualizados", 100, true],
+          ],
+          text: "<strong>3. Renderizado en cliente:</strong> JavaScript recibe el <code>JSON</code> e inyecta los datos dinámicamente en la página sin recargarla.",
+        },
+      ],
+    },
+  };
+
+  const segBtns = Array.from(document.querySelectorAll(".seg-btn"));
+  const indicator = document.getElementById("seg-indicator");
+  const stepPills = Array.from(document.querySelectorAll(".step-pill"));
+  const replayBtn = document.getElementById("replay-btn");
+  const aura = document.getElementById("aura");
+  const narrative = document.getElementById("narrative");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  let currentMode = "static";
+  let currentStep = 0;
+  let timer = 0;
+
+  function moveIndicator(activeBtn) {
+    if (!activeBtn || !indicator) return;
+    const parentRect = activeBtn.parentElement.getBoundingClientRect();
+    const rect = activeBtn.getBoundingClientRect();
+    indicator.style.width = rect.width + "px";
+    indicator.style.transform = "translateX(" + (rect.left - parentRect.left - 3) + "px)";
+  }
+
+  function applyModeCopy(modeKey) {
+    const cfg = MODES[modeKey];
+    cfg.nodes.forEach((n, idx) => {
+      document.getElementById("n" + idx + "-badge").textContent = n.badge;
+      document.getElementById("n" + idx + "-title").textContent = n.title;
+      document.getElementById("n" + idx + "-sub").textContent = n.sub;
+      if (n.icon) document.getElementById("n2-icon").innerHTML = ICONS[n.icon];
+    });
+    document.getElementById("p0-fwd").textContent = cfg.packets.p0f;
+    document.getElementById("p0-rev").textContent = cfg.packets.p0r;
+    document.getElementById("p1-fwd").textContent = cfg.packets.p1f;
+    document.getElementById("p1-rev").textContent = cfg.packets.p1r;
+  }
+
+  function clearPackets() {
+    ["p0-fwd", "p0-rev", "p1-fwd", "p1-rev"].forEach((id) => {
+      const el = document.getElementById(id);
+      el.classList.remove("visible");
+    });
+    ["t0-fwd", "t0-rev", "t1-fwd", "t1-rev"].forEach((id) => {
+      const el = document.getElementById(id);
+      el.classList.remove("is-lit", "is-ok");
+    });
+  }
+
+  function renderStep(stepIdx) {
+    currentStep = stepIdx;
+    const step = MODES[currentMode].steps[stepIdx];
+
+    aura.style.left = step.aura;
+
+    for (let i = 0; i < 3; i++) {
+      const node = document.getElementById("node-" + i);
+      node.classList.toggle("is-active", step.active.includes(i));
+      node.classList.toggle("is-done", step.done.includes(i));
+
+      const [l1, l2, pct, isOk] = step.box[i];
+      const el1 = document.getElementById("n" + i + "-l1");
+      const el2 = document.getElementById("n" + i + "-l2");
+      const bar = document.getElementById("n" + i + "-bar");
+
+      el1.classList.remove("show", "accent", "ok");
+      el2.classList.remove("show", "accent", "ok");
+      el1.textContent = l1;
+      el2.textContent = l2;
+      bar.style.width = pct + "%";
+      bar.classList.toggle("ok", isOk);
+
+      requestAnimationFrame(() => {
+        el1.classList.add("show", isOk ? "ok" : "accent");
+        setTimeout(() => {
+          el2.classList.add("show");
+        }, still.matches ? 0 : 75);
+      });
+    }
+
+    clearPackets();
+    step.lit.forEach((id) => document.getElementById(id).classList.add("is-lit"));
+    step.ok.forEach((id) => document.getElementById(id).classList.add("is-ok"));
+
+    if (step.pkt) {
+      const pktEl = document.getElementById(step.pkt.id);
+      pktEl.style.transition = "none";
+      pktEl.style.left = step.pkt.from + "%";
+      pktEl.classList.add("visible");
+      void pktEl.offsetWidth;
+      pktEl.style.transition = "";
+      requestAnimationFrame(() => {
+        pktEl.style.left = step.pkt.to + "%";
+      });
+    }
+
+    narrative.innerHTML = step.text;
+    stepPills.forEach((p, idx) => p.setAttribute("aria-pressed", idx === stepIdx ? "true" : "false"));
+    syncParent();
+  }
+
+  function playSequence() {
+    clearTimeout(timer);
+    renderStep(0);
+    if (still.matches) return;
+    timer = setTimeout(() => {
+      renderStep(1);
+      timer = setTimeout(() => {
+        renderStep(2);
+      }, 1750);
+    }, 1550);
+  }
+
+  function selectMode(modeKey) {
+    currentMode = modeKey;
+    segBtns.forEach((b) => {
+      const selected = b.dataset.mode === modeKey;
+      b.setAttribute("aria-selected", selected ? "true" : "false");
+      if (selected) moveIndicator(b);
+    });
+    applyModeCopy(modeKey);
+    playSequence();
+  }
+
+  segBtns.forEach((btn) => {
+    btn.addEventListener("click", () => selectMode(btn.dataset.mode));
+  });
+
+  stepPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      clearTimeout(timer);
+      renderStep(parseInt(pill.dataset.step, 10));
+    });
+  });
+
+  replayBtn.addEventListener("click", () => playSequence());
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(document.getElementById("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "pagina-dinamica", height: h }, "*");
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => {
+      const active = document.querySelector('.seg-btn[aria-selected="true"]');
+      if (active) moveIndicator(active);
+      syncParent();
+    }).observe(document.getElementById("app-root"));
+  }
+
+  window.addEventListener("load", () => {
+    selectMode("static");
+    syncParent();
+  });
+})();
+</script>
+</body>
+</html>

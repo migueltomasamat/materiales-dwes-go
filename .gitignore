@@ -1,0 +1,40 @@
+# Go binaries & coverage
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+bin/
+dist/
+proyectos-go/netflix-go/netflix
+proyectos-go/inmobiliaria-laravel-go/app
+
+# Frontend / Node (Inertia v3 + Vite)
+node_modules/
+public/build/
+public/hot
+
+# Zensical / MkDocs build & caches
+site/
+.cache/
+__pycache__/
+*.pyc
+
+# Environment & local SQLite databases
+.env
+.env.local
+.env.testing
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+storage/app/*.sqlite*
+storage/logs/*.log
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp

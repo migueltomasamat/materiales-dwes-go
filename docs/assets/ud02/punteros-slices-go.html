@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Valores, punteros (*T), slices y errores en Go</title>
+<style>
+  :root{
+    --bg:#ffffff; --panel:#f8fafc; --card:#ffffff; --ink:#0f172a; --muted:#475569;
+    --line:#cbd5e1; --accent:#0e7490; --ok:#15803d; --ok-bg:#dcfce7; --ok-fg:#14532d;
+    --blue:#1d4ed8; --blue-bg:#dbeafe; --warn:#b45309; --warn-bg:#fef3c7;
+  }
+  [data-theme="dark"]{
+    --bg:#0f172a; --panel:#1e293b; --card:#0b1220; --ink:#f1f5f9; --muted:#94a3b8;
+    --line:#334155; --accent:#22d3ee; --ok:#4ade80; --ok-bg:#86efac; --ok-fg:#052e16;
+    --blue:#60a5fa; --blue-bg:#172554; --warn:#fbbf24; --warn-bg:#451a03;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;max-width:980px;margin:0 auto}
+  .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .title{font-weight:800;font-size:1rem}
+  .sub{font-size:.82rem;color:var(--muted)}
+  .controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 11px;font-size:.82rem;font-weight:600;cursor:pointer}
+  button.play{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok)}
+  button.active{background:var(--accent);color:#042f2e;border-color:var(--accent)}
+  [data-theme="light"] button.active{color:#fff}
+  .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;margin-bottom:12px}
+  @media(max-width:740px){.grid{grid-template-columns:1fr}}
+  .code{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;line-height:1.55;white-space:pre-wrap;overflow-x:auto}
+  .mem{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;border:1.5px solid var(--line);font-size:.8rem}
+  .row.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok-fg)}
+  .row.blue{border-color:var(--blue);background:var(--blue-bg)}
+  .row.warn{border-color:var(--warn);background:var(--warn-bg)}
+  .tag{font-weight:700;font-size:.72rem;padding:2px 7px;border-radius:999px;border:1px solid currentColor}
+  .detail{border-left:4px solid var(--accent);background:var(--card);border-radius:0 10px 10px 0;padding:12px 14px;font-size:.85rem;line-height:1.5}
+  .foot{display:flex;justify-content:space-between;margin-top:10px;font-size:.78rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="top">
+    <div>
+      <div class="title">Valores, punteros (*T), slices y manejo explícito de errores en Go</div>
+      <div class="sub">Modelo de memoria sencillo con recolector de basura en <code>netflix-go</code></div>
+    </div>
+    <div class="controls">
+      <button class="play" id="btnPlay" type="button">▶ Play</button>
+      <button data-step="0" class="active" type="button">1. Zero Values</button>
+      <button data-step="1" type="button">2. Punteros *T</button>
+      <button data-step="2" type="button">3. Slices []T</button>
+      <button data-step="3" type="button">4. (T, error)</button>
+      <button id="btnReset" type="button">Reiniciar</button>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="code" id="code"></div>
+    <div class="mem" id="mem"></div>
+  </div>
+  <div class="detail" id="detail"></div>
+  <div class="foot">
+    <span>En Go nunca hay variables sin inicializar y el GC libera la memoria automáticamente.</span>
+    <span id="stepLabel">Paso 1 / 4</span>
+  </div>
+</div>
+<script>
+const STEPS = [
+  {
+    code: `var visitas int      // 0\nvar titulo string    // ""\nvar activo bool      // false\nvar usuario *Usuario // nil (comprobar siempre)`,
+    mem: [
+      { cls:"ok", left:"Escalares (int, string, bool)", right:"Siempre nacen con un valor cero predecible", tag:"ZERO VALUE" },
+      { cls:"warn", left:"Punteros (*Usuario) y maps", right:"Nacen en nil: inicializar map con make() antes de escribir", tag:"NIL CHECK" }
+    ],
+    detail: "<strong>1. Valores cero seguros:</strong> Go inicializa toda variable automáticamente. Solo debes tener cuidado con punteros y <code>map</code> en <code>nil</code> (comprueba <code>if usuario != nil</code> y crea mapas con <code>make(map[string]Sesion)</code>)."
+  },
+  {
+    code: `func (a *AlmacenMemoria) CerrarSesion(sid string) {\n    a.mu.Lock()\n    delete(a.sesiones, sid)\n    a.mu.Unlock()\n}`,
+    mem: [
+      { cls:"blue", left:"Valor (p Pelicula)", right:"Recibe una copia (ideal para lectura inmutable)", tag:"COPIA" },
+      { cls:"ok", left:"Puntero (a *AlmacenMemoria)", right:"Modifica el estado original (obligatorio con sync.RWMutex)", tag:"*T MUTABLE" }
+    ],
+    detail: "<strong>2. Punteros simples (sin aritmética de punteros):</strong> usa <code>&amp;x</code> para obtener la dirección y <code>*T</code> cuando una función necesita modificar el struct original o representar un campo SQL anulable (<code>*string</code>)."
+  },
+  {
+    code: `items := make([]ContenidoAudiovisual, 0, 8)\nitems = append(items, pelicula)\n// Cabecera ligera: (ptr, len=1, cap=8)`,
+    mem: [
+      { cls:"ok", left:"Slice ([]T)", right:"Vista dinámica (puntero + len + cap) sobre un array subyacente", tag:"SLICE" },
+      { cls:"blue", left:"append(items, p)", right:"Crece automáticamente duplicando capacidad si hace falta", tag:"DINÁMICO" }
+    ],
+    detail: "<strong>3. Slices en lugar de arrays fijos:</strong> <code>[]T</code> es la lista estándar de Go. Recuerda reasignar siempre el resultado de <code>append</code> (<code>items = append(items, nuevo)</code>)."
+  },
+  {
+    code: `peli, err := domain.NuevaPelicula(1, titulo, dir, ...)\nif err != nil {\n    return web.Fail(err) // Nunca ignorar err con _\n}`,
+    mem: [
+      { cls:"ok", left:"Retorno múltiple (Pelicula, error)", right:"El fallo es un valor explícito, sin excepciones ocultas", tag:"IF ERR" },
+      { cls:"warn", left:"errors.Is(err, domain.ErrValidacion)", right:"Permite distinguir 422, 404 y 401 con total precisión", tag:"CENTINELA" }
+    ],
+    detail: "<strong>4. Errores como valores:</strong> Go sustituye <code>try/catch</code> por el patrón <code>valor, err := fn()</code> seguido de <code>if err != nil</code>. Así todo camino de error queda visible al leer el código."
+  }
+];
+let cur = 0, timer = null;
+const id = new URLSearchParams(location.search).get("id") || "punteros-slices-go";
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sendHeight(){
+  const h = Math.ceil(document.getElementById("root").getBoundingClientRect().height + 28);
+  parent.postMessage({ type:"anatomy-resize", id, height:h }, "*");
+}
+function render(i){
+  cur = i;
+  const s = STEPS[i];
+  document.getElementById("code").textContent = s.code;
+  document.getElementById("mem").innerHTML = s.mem.map(m=>`<div class="row ${m.cls}"><div><strong>${m.left}</strong><br><small>${m.right}</small></div><span class="tag">${m.tag}</span></div>`).join("");
+  document.getElementById("detail").innerHTML = s.detail;
+  document.getElementById("stepLabel").textContent = `Paso ${i+1} / 4`;
+  document.querySelectorAll("button[data-step]").forEach(b=>b.classList.toggle("active", Number(b.dataset.step)===i));
+  sendHeight();
+}
+function stopPlay(){ if(timer){ clearInterval(timer); timer=null; document.getElementById("btnPlay").textContent="▶ Play"; } }
+document.querySelectorAll("button[data-step]").forEach(b=>b.addEventListener("click", ()=>{ stopPlay(); render(Number(b.dataset.step)); }));
+document.getElementById("btnReset").addEventListener("click", ()=>{ stopPlay(); render(0); });
+document.getElementById("btnPlay").addEventListener("click", ()=>{
+  if(timer){ stopPlay(); return; }
+  document.getElementById("btnPlay").textContent = "⏸ Pausa";
+  if(cur === 3) render(0);
+  timer = setInterval(()=>{ if(cur < 3) render(cur+1); else stopPlay(); }, reduced ? 800 : 2000);
+});
+window.addEventListener("message", e=>{
+  if(e.data && e.data.type === "anatomy-theme"){
+    document.documentElement.dataset.theme = e.data.theme === "dark" ? "dark" : "light";
+    sendHeight();
+  }
+});
+new ResizeObserver(sendHeight).observe(document.getElementById("root"));
+render(0);
+</script>
+</body>
+</html>

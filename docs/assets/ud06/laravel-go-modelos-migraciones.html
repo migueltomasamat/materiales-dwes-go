@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Migraciones, modelos y consultas en Laravel for Go</title>
+<style>
+  :root{
+    --bg:#ffffff; --panel:#f8fafc; --card:#ffffff; --ink:#0f172a; --muted:#475569;
+    --line:#cbd5e1; --accent:#0e7490; --accent-soft:#ecfeff; --ok:#15803d; --ok-bg:#dcfce7; --ok-fg:#14532d;
+    --code-bg:#f1f5f9;
+  }
+  [data-theme="dark"]{
+    --bg:#0f172a; --panel:#1e293b; --card:#0b1220; --ink:#f1f5f9; --muted:#94a3b8;
+    --line:#334155; --accent:#22d3ee; --accent-soft:#083344; --ok:#4ade80; --ok-bg:#86efac; --ok-fg:#052e16;
+    --code-bg:#111827;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;max-width:980px;margin:0 auto}
+  .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .title{font-weight:800;font-size:1rem}
+  .sub{font-size:.82rem;color:var(--muted)}
+  .controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 11px;font-size:.82rem;font-weight:600;cursor:pointer}
+  button.play{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok)}
+  button.active{background:var(--accent);color:#042f2e;border-color:var(--accent)}
+  [data-theme="light"] button.active{color:#fff}
+  .pipeline{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+  @media(max-width:780px){.pipeline{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:480px){.pipeline{grid-template-columns:1fr}}
+  .stage{border:2px solid var(--line);border-radius:12px;background:var(--card);padding:11px;opacity:.55;transition:all .25s}
+  .stage.lit{opacity:1;border-color:var(--accent);background:var(--accent-soft);transform:translateY(-2px)}
+  .badge{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--code-bg);color:var(--accent);margin-bottom:6px;border:1px solid var(--line)}
+  .stage h3{margin:0 0 5px;font-size:.86rem}
+  .stage p{margin:0;font-size:.77rem;color:var(--muted);line-height:1.4}
+  .codebox{margin:0 0 10px;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--code-bg);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem;line-height:1.5;overflow-x:auto;white-space:pre}
+  .detail{border-left:4px solid var(--accent);background:var(--card);border-radius:0 10px 10px 0;padding:11px 14px;font-size:.84rem;line-height:1.5}
+  .foot{display:flex;justify-content:space-between;margin-top:10px;font-size:.78rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="top">
+    <div>
+      <div class="title">Flujo de datos en Laravel for Go v0.4.0 (UD6 · DAWmobiliaria)</div>
+      <div class="sub">Migraciones <em>forward-only</em>, <code>model.Model</code> con tags y precarga <code>.With()</code> sin N+1</div>
+    </div>
+    <div class="controls">
+      <button class="play" id="btnPlay" type="button">▶ Play</button>
+      <button data-step="0" class="active" type="button">1. Migración</button>
+      <button data-step="1" type="button">2. Modelo + Tags</button>
+      <button data-step="2" type="button">3. Query + With</button>
+      <button data-step="3" type="button">4. Transacción</button>
+      <button id="btnReset" type="button">Reiniciar</button>
+    </div>
+  </div>
+  <div class="pipeline">
+    <div class="stage lit" id="s0"><span class="badge">schema.Create</span><h3>1. Esquema SQL</h3><p>Migración en Go registrada en <code>migrations.All</code>: tablas <code>ciudades</code>, <code>inmuebles</code> y <code>perfiles</code>.</p></div>
+    <div class="stage" id="s1"><span class="badge">model.Model</span><h3>2. Struct + Relaciones</h3><p>Campos <code>db:</code> y relaciones tipadas <code>belongs_to</code> / <code>has_one</code> / <code>has_many</code>.</p></div>
+    <div class="stage" id="s2"><span class="badge">model.Query[T]</span><h3>3. Consulta sin N+1</h3><p>Filtros parametrizados <code>WhereEq</code> / <code>WhereLe</code> + precarga en bloque <code>.With("ciudad", "perfil")</code>.</p></div>
+    <div class="stage" id="s3"><span class="badge">db.Transaction</span><h3>4. Atomicidad ACID</h3><p>Mismo <code>ctx</code> para insertar inmueble, perfil y auditoría o hacer <em>rollback</em> automático.</p></div>
+  </div>
+  <pre class="codebox" id="code"></pre>
+  <div class="detail" id="detail"></div>
+  <div class="foot">
+    <span>Mismo código sobre SQLite puro (<code>go test</code> en memoria) y PostgreSQL 17 (producción).</span>
+    <span id="stepLabel">Paso 1 / 4</span>
+  </div>
+</div>
+<script>
+const STEPS = [
+  {
+    code: `schema.Create(ctx, "inmuebles", func(t *schema.Blueprint) {\n    t.ID()\n    t.String("referencia_catastral").Unique()\n    t.BigInt("ciudad_id").References("ciudades", "id").CascadeOnDelete()\n    t.Int("precio")\n    t.Bool("disponible").Default(true)\n    t.Timestamps()\n})`,
+    text: "<strong>1. Migración forward-only en Go:</strong> en Laravel for Go no existe <code>Down()</code>; los cambios de esquema avanzan siempre hacia delante y se registran explícitamente en <code>database/migrations/migrations.go</code> (<code>migrations.All</code>). El mismo blueprint genera DDL válido para SQLite y PostgreSQL."
+  },
+  {
+    code: `type Inmueble struct {\n    model.Model\n    ReferenciaCatastral string  \`db:"referencia_catastral" json:"referencia_catastral"\`\n    CiudadID            int64   \`db:"ciudad_id" json:"ciudad_id"\`\n    Precio              int     \`db:"precio" json:"precio"\`\n    Ciudad              *Ciudad \`model:"belongs_to" json:"ciudad,omitzero"\`\n    Perfil              *Perfil \`model:"has_one" json:"perfil,omitzero"\`\n}`,
+    text: "<strong>2. Struct embebiendo <code>model.Model</code>:</strong> añade <code>ID</code>, <code>CreatedAt</code> y <code>UpdatedAt</code> por composición. Las relaciones <code>belongs_to</code> y <code>has_one</code> se declaran con tags y quedan en <code>nil</code> hasta que las precargas explícitamente (con <code>omitzero</code> para omitirlas del JSON si no se cargaron)."
+  },
+  {
+    code: `q := model.Query[models.Inmueble]().\n    WhereEq("disponible", true).\n    WhereLe("precio", filtro.PrecioMax).\n    With("ciudad", "perfil").\n    OrderByDesc("id")\nlista, err := q.Get(r)`,
+    text: "<strong>3. Eager loading contra el problema N+1:</strong> <code>.With(\"ciudad\", \"perfil\")</code> ejecuta solo 3 consultas SQL parametrizadas (inmuebles + ciudades <code>IN (...)</code> + perfiles <code>IN (...)</code>) independientemente de si el catálogo tiene 10 o 500 viviendas."
+  },
+  {
+    code: `err := db.Transaction(r, func(ctx context.Context) error {\n    if err := model.Create(ctx, &inmueble); err != nil {\n        return err // Rollback automático\n    }\n    perfil.InmuebleID = inmueble.ID\n    return model.Create(ctx, &perfil)\n})`,
+    text: "<strong>4. Transacción ACID ligada al <code>context.Context</code>:</strong> todas las llamadas que reciben el <code>ctx</code> del callback comparten la misma transacción SQL. Si cualquier sentencia devuelve error (o hay <em>panic</em>), Laravel for Go revierte la operación completa."
+  }
+];
+let cur = 0, timer = null;
+const id = new URLSearchParams(location.search).get("id") || "laravel-go-modelos-migraciones";
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sendHeight(){
+  const h = Math.ceil(document.getElementById("root").getBoundingClientRect().height + 28);
+  parent.postMessage({ type:"anatomy-resize", id, height:h }, "*");
+}
+function render(i){
+  cur = i;
+  for(let k=0;k<4;k++) document.getElementById("s"+k).classList.toggle("lit", k===i);
+  document.getElementById("code").textContent = STEPS[i].code;
+  document.getElementById("detail").innerHTML = STEPS[i].text;
+  document.getElementById("stepLabel").textContent = `Paso ${i+1} / 4`;
+  document.querySelectorAll("button[data-step]").forEach(b=>b.classList.toggle("active", Number(b.dataset.step)===i));
+  sendHeight();
+}
+function stopPlay(){ if(timer){ clearInterval(timer); timer=null; document.getElementById("btnPlay").textContent="▶ Play"; } }
+document.querySelectorAll("button[data-step]").forEach(b=>b.addEventListener("click", ()=>{ stopPlay(); render(Number(b.dataset.step)); }));
+document.getElementById("btnReset").addEventListener("click", ()=>{ stopPlay(); render(0); });
+document.getElementById("btnPlay").addEventListener("click", ()=>{
+  if(timer){ stopPlay(); return; }
+  document.getElementById("btnPlay").textContent = "⏸ Pausa";
+  if(cur === 3) render(0);
+  timer = setInterval(()=>{ if(cur < 3) render(cur+1); else stopPlay(); }, reduced ? 800 : 2000);
+});
+window.addEventListener("message", e=>{
+  if(e.data && e.data.type === "anatomy-theme"){
+    document.documentElement.dataset.theme = e.data.theme === "dark" ? "dark" : "light";
+    sendHeight();
+  }
+});
+new ResizeObserver(sendHeight).observe(document.getElementById("root"));
+render(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Arquitectura de 3 capas lógicas (3-Layer)</title>
+<style>
+  :root {
+    --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --line: #cbd5e1;
+
+    --l1: #2563eb;
+    --l1-soft: rgba(37, 99, 235, 0.10);
+    --l2: #7c3aed;
+    --l2-soft: rgba(124, 58, 237, 0.10);
+    --l3: #059669;
+    --l3-soft: rgba(5, 150, 105, 0.10);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --line: #3b4252;
+
+    --l1: #60a5fa;
+    --l1-soft: rgba(96, 165, 250, 0.14);
+    --l2: #a78bfa;
+    --l2-soft: rgba(167, 139, 250, 0.15);
+    --l3: #34d399;
+    --l3-soft: rgba(52, 211, 153, 0.14);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.15);
+    --ok-fg: #052e16;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease-ui), color 180ms var(--ease-ui), background-color 180ms var(--ease-ui), transform 140ms var(--ease-ui);
+  }
+  .btn:hover { border-color: var(--l1); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+  .btn.play svg { width: 11px; height: 11px; fill: currentColor; }
+
+  /* Two-column layout: left choreographed vertical layer stack, right live inspector */
+  .stage {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 18px;
+    padding: 20px 18px;
+    align-items: stretch;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .layer-card {
+    appearance: none;
+    text-align: left;
+    width: 100%;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    position: relative;
+    transition: border-color 220ms var(--ease-ui), transform 260ms var(--ease-ui), opacity 220ms var(--ease-ui), background-color 220ms var(--ease-ui);
+  }
+  .layer-card:hover { transform: translateX(3px); }
+  .layer-card.dim { opacity: 0.48; }
+
+  .layer-card[data-layer="0"].active { border-color: var(--l1); background: var(--card); transform: translateX(4px); }
+  .layer-card[data-layer="1"].active { border-color: var(--l2); background: var(--card); transform: translateX(4px); }
+  .layer-card[data-layer="2"].active { border-color: var(--l3); background: var(--card); transform: translateX(4px); }
+
+  .layer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .layer-name { font-size: 13.5px; font-weight: 700; color: var(--fg); }
+  .layer-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .b-0 { background: var(--l1-soft); color: var(--l1); }
+  .b-1 { background: var(--l2-soft); color: var(--l2); }
+  .b-2 { background: var(--l3-soft); color: var(--l3); }
+
+  .layer-sub {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .layer-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 9px;
+  }
+  .chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--pill-bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+  }
+
+  /* Connectors between layers */
+  .bridge {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    position: relative;
+  }
+  .bridge-line {
+    width: 2px;
+    height: 100%;
+    background: var(--line);
+    position: relative;
+    transition: background-color 220ms var(--ease-ui);
+  }
+  .bridge.lit-down .bridge-line { background: var(--l1); }
+  .bridge.lit-up .bridge-line { background: var(--l3); }
+
+  .bridge-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    color: var(--muted);
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: border-color 220ms var(--ease-ui), color 220ms var(--ease-ui);
+  }
+  .bridge.lit-down .bridge-tag { border-color: var(--l1); color: var(--l1); font-weight: 700; }
+  .bridge.lit-up .bridge-tag { border-color: var(--l3); color: var(--l3); font-weight: 700; }
+
+  /* Right inspector panel (single crossfading container per Choreograph rules) */
+  .inspector {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .insp-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    animation: swapIn 260ms var(--ease-ui);
+  }
+  @keyframes swapIn {
+    0% { opacity: 0.25; transform: translateY(5px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  .insp-eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .insp-title { font-size: 15px; font-weight: 700; color: var(--fg); }
+  .insp-desc { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+
+  .code-box {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    background: var(--pill-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--fg);
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .rule-box {
+    font-size: 11.5px;
+    line-height: 1.45;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: var(--surface);
+    border-left: 3px solid var(--l2);
+    color: var(--fg);
+  }
+
+  .trace-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 760px) {
+    .stage { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .layer-card, .bridge-line, .bridge-tag, .btn { transition-duration: 0.01ms !important; }
+    .insp-body { animation: none !important; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap" id="app-root">
+  <div class="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig 5</span>
+        <span class="fig-title">Capas lógicas (3-Layer): separación de responsabilidades en el código</span>
+      </div>
+      <div class="controls" role="group" aria-label="Controles de capas lógicas">
+        <button type="button" class="btn play" id="play-btn" aria-pressed="false" title="Trazar una petición completa (2 s entre pasos)">
+          <svg id="play-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon></svg>
+          <span id="play-label">Play</span>
+        </button>
+        <button type="button" class="btn" id="btn-reset">Ver todas</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="stack" role="list" aria-label="Pila de 3 capas lógicas">
+        <button type="button" class="layer-card active" data-layer="0">
+          <div class="layer-top">
+            <span class="layer-name">1. Capa de Presentación</span>
+            <span class="layer-badge b-0">Interfaz / UI</span>
+          </div>
+          <div class="layer-sub">Muestra información al usuario y recoge sus acciones (formularios, vistas, respuestas HTTP).</div>
+          <div class="layer-chips">
+            <span class="chip">Vistas HTML / Twig</span>
+            <span class="chip">Controladores HTTP</span>
+            <span class="chip">Validación de entrada</span>
+          </div>
+        </button>
+
+        <div class="bridge" id="bridge-01">
+          <div class="bridge-line"></div>
+          <span class="bridge-tag" id="tag-01">invoca servicios →</span>
+        </div>
+
+        <button type="button" class="layer-card" data-layer="1">
+          <div class="layer-top">
+            <span class="layer-name">2. Capa de Negocio / Aplicación</span>
+            <span class="layer-badge b-1">Reglas y procesos</span>
+          </div>
+          <div class="layer-sub">Contiene las reglas del dominio, cálculos, permisos y coordinación de casos de uso.</div>
+          <div class="layer-chips">
+            <span class="chip">PedidoService</span>
+            <span class="chip">Cálculo de impuestos</span>
+            <span class="chip">Reglas de stock</span>
+          </div>
+        </button>
+
+        <div class="bridge" id="bridge-12">
+          <div class="bridge-line"></div>
+          <span class="bridge-tag" id="tag-12">consulta repositorios →</span>
+        </div>
+
+        <button type="button" class="layer-card" data-layer="2">
+          <div class="layer-top">
+            <span class="layer-name">3. Capa de Datos / Persistencia</span>
+            <span class="layer-badge b-2">Acceso a datos</span>
+          </div>
+          <div class="layer-sub">Abstrae cómo se leen y guardan los datos en BBDD, ficheros o APIs externas.</div>
+          <div class="layer-chips">
+            <span class="chip">PedidoRepository</span>
+            <span class="chip">PDO / SQL</span>
+            <span class="chip">ORM (Eloquent / Doctrine)</span>
+          </div>
+        </button>
+      </div>
+
+      <aside class="inspector" aria-live="polite">
+        <div class="insp-body" id="insp-body">
+          <span class="insp-eyebrow" id="insp-eyebrow">Capa lógica 1 de 3</span>
+          <h3 class="insp-title" id="insp-title">Presentación</h3>
+          <p class="insp-desc" id="insp-desc"></p>
+          <pre class="code-box" id="insp-code"></pre>
+          <div class="rule-box" id="insp-rule"></div>
+        </div>
+        <div class="trace-bar">
+          <span id="trace-status">Pulsa una capa o «Play» para trazar GET /pedidos/42</span>
+          <span id="trace-step">1 / 3</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const LAYERS = [
+    {
+      eyebrow: "Capa lógica 1 · Presentación",
+      title: "Interfaz y entrada/salida HTTP",
+      desc: "Recibe la petición del usuario, valida el formato de los parámetros y formatea la salida (HTML o JSON). Nunca contiene consultas SQL ni reglas de negocio.",
+      code: "// PedidoController.php\n$pedido = $pedidoService->obtener(42);\nreturn view('pedido.show', ['pedido' => $pedido]);",
+      rule: "<strong>Regla clave:</strong> La capa de Presentación solo habla con <em>Negocio</em>, nunca accede directamente a la base de datos.",
+      border: "var(--l1)"
+    },
+    {
+      eyebrow: "Capa lógica 2 · Negocio / Aplicación",
+      title: "El núcleo independiente de la app",
+      desc: "Aplica las reglas del dominio (descuentos, stock, permisos). Como no depende de HTML ni de SQL concreto, puede reutilizarse desde web, API REST o consola.",
+      code: "// PedidoService.php\n$p = $this->repo->findById($id);\n$p->total = $p->subtotal * 1.21; // IVA\nreturn $p;",
+      rule: "<strong>Regla clave:</strong> Si cambias el diseño web o migras de MariaDB a PostgreSQL, esta capa apenas cambia.",
+      border: "var(--l2)"
+    },
+    {
+      eyebrow: "Capa lógica 3 · Datos / Persistencia",
+      title: "Almacenamiento desacoplado",
+      desc: "Encapsula las sentencias SQL, conexiones PDO o consultas ORM y devuelve objetos de dominio listos para la capa de negocio.",
+      code: "// PedidoRepository.php\n$stmt = $this->pdo->prepare(\n  'SELECT * FROM pedidos WHERE id = ?'\n);\n$stmt->execute([$id]);",
+      rule: "<strong>Regla clave:</strong> Un código en 3 capas lógicas puede ejecutarse incluso en un <em>único servidor físico</em> (1-tier) o repartirse en varios (3-tier).",
+      border: "var(--l3)"
+    }
+  ];
+
+  const TRACE = [
+    { layer: 0, b01: "lit-down", b12: "", t01: "GET /pedidos/42 ↓", t12: "esperando…", status: "Paso 1/4 · Presentación recibe la petición" },
+    { layer: 1, b01: "lit-down", b12: "lit-down", t01: "obtener(42) ↓", t12: "findById(42) ↓", status: "Paso 2/4 · Negocio aplica reglas y pide datos" },
+    { layer: 2, b01: "", b12: "lit-up", t01: "esperando…", t12: "fila SQL ↑", status: "Paso 3/4 · Persistencia consulta la BBDD y devuelve datos" },
+    { layer: 0, b01: "lit-up", b12: "lit-up", t01: "Objeto Pedido ↑", t12: "Datos ↑", status: "Paso 4/4 · Presentación renderiza la respuesta al usuario" }
+  ];
+
+  const cards = Array.from(document.querySelectorAll(".layer-card"));
+  const b01 = document.getElementById("bridge-01");
+  const b12 = document.getElementById("bridge-12");
+  const t01 = document.getElementById("tag-01");
+  const t12 = document.getElementById("tag-12");
+  const playBtn = document.getElementById("play-btn");
+  const playIcon = document.getElementById("play-icon");
+  const playLabel = document.getElementById("play-label");
+  const resetBtn = document.getElementById("btn-reset");
+  const inspBody = document.getElementById("insp-body");
+
+  let playing = false;
+  let seqTimer = null;
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    playLabel.textContent = on ? "Parar" : "Play";
+    playIcon.innerHTML = on
+      ? '<rect x="2" y="2" width="8" height="8" rx="1"></rect>'
+      : '<polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon>';
+  }
+
+  function stopPlay() {
+    if (seqTimer) { clearTimeout(seqTimer); seqTimer = null; }
+    if (playing) setPlayUI(false);
+  }
+
+  function showLayer(idx, traceStep) {
+    const L = LAYERS[idx];
+    cards.forEach((c, i) => {
+      c.classList.toggle("active", i === idx);
+      c.classList.toggle("dim", traceStep ? i !== idx : false);
+    });
+
+    inspBody.style.animation = "none";
+    void inspBody.offsetWidth;
+    inspBody.style.animation = "";
+
+    document.getElementById("insp-eyebrow").textContent = L.eyebrow;
+    document.getElementById("insp-title").textContent = L.title;
+    document.getElementById("insp-desc").textContent = L.desc;
+    document.getElementById("insp-code").textContent = L.code;
+    const rule = document.getElementById("insp-rule");
+    rule.innerHTML = L.rule;
+    rule.style.borderLeftColor = L.border;
+
+    if (traceStep) {
+      b01.className = "bridge " + traceStep.b01;
+      b12.className = "bridge " + traceStep.b12;
+      t01.textContent = traceStep.t01;
+      t12.textContent = traceStep.t12;
+      document.getElementById("trace-status").textContent = traceStep.status;
+      document.getElementById("trace-step").textContent = "Traza activa";
+    } else {
+      b01.className = "bridge";
+      b12.className = "bridge";
+      t01.textContent = "invoca servicios ↕";
+      t12.textContent = "consulta repositorios ↕";
+      document.getElementById("trace-status").textContent = "Pulsa una capa o «Play» para trazar GET /pedidos/42";
+      document.getElementById("trace-step").textContent = (idx + 1) + " / 3";
+    }
+    syncParent();
+  }
+
+  function playTrace(stepIdx) {
+    if (!playing) return;
+    const tr = TRACE[stepIdx];
+    showLayer(tr.layer, tr);
+    if (stepIdx + 1 < TRACE.length) {
+      seqTimer = setTimeout(() => {
+        seqTimer = null;
+        playTrace(stepIdx + 1);
+      }, 2000);
+    } else {
+      seqTimer = setTimeout(() => {
+        seqTimer = null;
+        setPlayUI(false);
+        cards.forEach((c) => c.classList.remove("dim"));
+      }, 2000);
+    }
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); showLayer(0, null); return; }
+    setPlayUI(true);
+    playTrace(0);
+  });
+
+  resetBtn.addEventListener("click", () => {
+    stopPlay();
+    showLayer(0, null);
+  });
+
+  cards.forEach((c) => {
+    c.addEventListener("click", () => {
+      stopPlay();
+      showLayer(parseInt(c.dataset.layer, 10), null);
+    });
+  });
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(document.getElementById("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "layer3", height: h }, "*");
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(document.getElementById("app-root"));
+  }
+
+  window.addEventListener("load", () => {
+    showLayer(0, null);
+    syncParent();
+  });
+})();
+</script>
+</body>
+</html>

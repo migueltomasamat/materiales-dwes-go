@@ -1,0 +1,491 @@
+/* Miniaturas de portadas de libros en tablas */
+.book-cover-thumb {
+  width: 56px;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  display: block;
+}
+
+/* Tablas a ancho completo en todo el sitio y encabezado diferenciado */
+.md-typeset .md-typeset__scrollwrap {
+  margin: 1em 0;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.md-typeset .md-typeset__table {
+  display: block !important;
+  width: 100% !important;
+  padding: 0 !important;
+  box-sizing: border-box;
+}
+
+.md-typeset table:not([class]),
+.md-typeset .md-typeset__table > table {
+  display: table !important;
+  width: 100% !important;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.md-typeset table:not([class]) thead tr,
+.ce-table thead tr {
+  background-color: #1e3a5f;
+  color: #ffffff;
+}
+
+.md-typeset table:not([class]) thead th,
+.ce-table thead th {
+  background-color: #1e3a5f;
+  color: #ffffff;
+  font-weight: 700;
+  border-bottom: 2px solid #2563eb;
+}
+
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) thead tr,
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) thead th,
+[data-md-color-scheme="slate"] .ce-table thead tr,
+[data-md-color-scheme="slate"] .ce-table thead th {
+  background-color: #1e293b;
+  color: #f8fafc;
+  border-bottom: 2px solid #60a5fa;
+}
+
+.book-cover-detail {
+  max-width: 240px;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+}
+
+/* Filtro interactivo de Criterios de Evaluación por RA */
+.ce-filter-widget {
+  margin: 1rem 0 1.5rem;
+}
+
+.ce-filter-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.4rem;
+  background: var(--md-code-bg-color);
+  margin-bottom: 0.9rem;
+}
+
+.ce-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ce-pill {
+  appearance: none;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  line-height: 1.3;
+}
+
+.ce-pill:hover {
+  border-color: var(--md-accent-fg-color);
+  color: var(--md-accent-fg-color);
+}
+
+.ce-pill.is-active {
+  background: var(--md-primary-fg-color);
+  border-color: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+}
+
+.ce-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ce-search-input {
+  flex: 1 1 220px;
+  max-width: 340px;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.75rem;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 0.3rem;
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+}
+
+.ce-search-input:focus {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 1px;
+}
+
+.ce-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+}
+
+.ce-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.3rem;
+  background: var(--md-default-bg-color);
+  border: 1px solid var(--md-default-fg-color--lightest);
+  font-weight: 500;
+}
+
+.ce-badge strong {
+  color: var(--md-primary-fg-color);
+}
+
+.ce-ra-banner {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-left: 4px solid var(--md-primary-fg-color);
+  background: var(--md-code-bg-color);
+  border-radius: 0 0.3rem 0.3rem 0;
+  font-size: 0.76rem;
+}
+
+.ce-table-wrap {
+  overflow-x: auto;
+}
+
+.ce-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.74rem;
+}
+
+.ce-table th,
+.ce-table td {
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  vertical-align: middle;
+}
+
+.ce-table thead th {
+  text-align: left;
+  font-weight: 700;
+}
+
+.ce-table th.num,
+.ce-table td.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ce-table tfoot td {
+  font-weight: 700;
+  background: var(--md-code-bg-color);
+  border-top: 2px solid var(--md-default-fg-color--lighter);
+}
+
+.ce-ra-tag {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--md-code-bg-color);
+  border: 1px solid var(--md-default-fg-color--lightest);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ce-code {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ce-empty-row td {
+  text-align: center;
+  padding: 1.2rem;
+  color: var(--md-default-fg-color--light);
+}
+
+@media print {
+  .ce-filter-controls,
+  .ce-ra-banner {
+    display: none !important;
+  }
+  .ce-table tbody tr {
+    display: table-row !important;
+  }
+}
+
+/* Vídeos embebidos responsivos 16:9 */
+.video-embed {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 1rem 0;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+}
+
+.video-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Figuras interactivas Anatomy a ancho completo + pantalla completa */
+.anatomy-wrap {
+  position: relative;
+  width: 100%;
+  margin: 1.25rem 0;
+}
+
+.anatomy-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.4rem;
+}
+
+.anatomy-fs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.65rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.3rem;
+  background: var(--md-code-bg-color);
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.anatomy-fs-btn:hover {
+  border-color: var(--md-accent-fg-color);
+  color: var(--md-accent-fg-color);
+}
+
+.anatomy-embed {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 680px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.anatomy-wrap:fullscreen,
+.anatomy-wrap.is-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 1rem 1.5rem 1.5rem;
+  background: var(--md-default-bg-color);
+  box-sizing: border-box;
+}
+
+.anatomy-wrap:fullscreen .anatomy-embed,
+.anatomy-wrap.is-expanded .anatomy-embed {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100% !important;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+body.anatomy-lock-scroll {
+  overflow: hidden;
+}
+
+/* Botón para ocultar/mostrar la tabla de contenidos en escritorio */
+.dwes-toc-toggle {
+  display: none;
+}
+
+.dwes-toc-toggle svg {
+  fill: none !important;
+  stroke: currentColor;
+}
+
+@media screen and (min-width: 60em) {
+  .md-grid {
+    max-width: 78rem;
+  }
+
+  .dwes-toc-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dwes-toc-toggle[hidden] {
+    display: none;
+  }
+
+  html.dwes-toc-hidden .md-sidebar--secondary {
+    display: none !important;
+  }
+
+  html.dwes-toc-hidden .md-content {
+    max-width: 100%;
+  }
+}
+
+/* Tablas de rúbricas de evaluación por RA (5 niveles de consecución) */
+.rubric-wrap table {
+  width: 100% !important;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.rubric-wrap th,
+.rubric-wrap td {
+  vertical-align: top !important;
+  padding: 0.55rem 0.6rem !important;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  border: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.rubric-wrap thead th:first-child,
+.rubric-wrap tbody td:first-child {
+  width: 13%;
+  font-weight: 600;
+}
+
+.rubric-wrap thead th:not(:first-child) {
+  width: 17.4%;
+}
+
+.rubric-wrap thead th:nth-child(2) { border-top: 3px solid #ef4444; }
+.rubric-wrap thead th:nth-child(3) { border-top: 3px solid #f59e0b; }
+.rubric-wrap thead th:nth-child(4) { border-top: 3px solid #3b82f6; }
+.rubric-wrap thead th:nth-child(5) { border-top: 3px solid #14b8a6; }
+.rubric-wrap thead th:nth-child(6) { border-top: 3px solid #10b981; }
+
+@media screen and (max-width: 60em) {
+  .rubric-wrap table {
+    table-layout: auto;
+    min-width: 820px;
+  }
+}
+
+/* Botón de exportación a PDF / Impresión en el header */
+.dwes-pdf-export {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dwes-pdf-export svg {
+  fill: none !important;
+  stroke: currentColor;
+}
+
+/* Estilos de impresión / exportación limpia a PDF */
+@page {
+  size: A4;
+  margin: 15mm 13mm 17mm 13mm;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .md-header,
+  .md-tabs,
+  .md-sidebar,
+  .md-footer,
+  .md-top,
+  .md-source,
+  .md-content__button,
+  .anatomy-toolbar,
+  .dwes-pdf-export,
+  .dwes-toc-toggle,
+  .headerlink,
+  .md-clipboard {
+    display: none !important;
+  }
+
+  body,
+  .md-container,
+  .md-main,
+  .md-main__inner,
+  .md-content,
+  .md-content__inner {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .md-typeset {
+    font-size: 9.8pt;
+    line-height: 1.48;
+  }
+
+  h1, h2, h3, h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  pre,
+  code,
+  .highlight,
+  .admonition,
+  .anatomy-wrap,
+  table tr,
+  .grid.cards > ul > li {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .md-typeset pre > code {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow-x: visible !important;
+  }
+
+  .md-typeset .md-typeset__scrollwrap {
+    overflow: visible !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  .anatomy-embed {
+    width: 100% !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px;
+  }
+}

@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Arquitectura de 3 capas físicas (3-Tier) y Clúster</title>
+<style>
+  :root {
+    --ease-std: cubic-bezier(0.22, 1, 0.36, 1);
+    --surface: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --pill-bg: #f1f5f9;
+    --line: #cbd5e1;
+
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --ok-fg: #ffffff;
+    --sec: #dc2626;
+    --sec-soft: rgba(220, 38, 38, 0.10);
+    --zone-dmz: rgba(217, 119, 6, 0.06);
+    --zone-app: rgba(37, 99, 235, 0.06);
+    --zone-db: rgba(5, 150, 105, 0.07);
+  }
+
+  body[data-theme="dark"] {
+    --surface: #1b1e25;
+    --card: #21252e;
+    --border: #2e3440;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --pill-bg: #13161b;
+    --line: #3b4252;
+
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.14);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.15);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.15);
+    --ok-fg: #052e16;
+    --sec: #f87171;
+    --sec-soft: rgba(248, 113, 113, 0.14);
+    --zone-dmz: rgba(245, 158, 11, 0.07);
+    --zone-app: rgba(96, 165, 250, 0.08);
+    --zone-db: rgba(52, 211, 153, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: transparent;
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: 100%; padding: 2px; }
+  .shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .title-group { display: flex; align-items: baseline; gap: 10px; }
+  .fig-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fig-title { font-size: 14px; font-weight: 650; color: var(--fg); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 180ms var(--ease-std), color 180ms var(--ease-std), background-color 180ms var(--ease-std), transform 140ms var(--ease-std);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--fg); }
+  .btn:active { transform: scale(0.96); }
+  .btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  body[data-theme="dark"] .btn[aria-pressed="true"] { color: #0b1220; }
+
+  .btn.play {
+    background: var(--ok-soft);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .btn.play:hover, .btn.play[aria-pressed="true"] {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--ok-fg);
+  }
+  .btn.play svg { width: 11px; height: 11px; fill: currentColor; }
+
+  .btn.cluster-toggle {
+    background: var(--card);
+    color: var(--fg);
+  }
+  .btn.cluster-toggle[aria-pressed="true"],
+  body[data-theme="dark"] .btn.cluster-toggle[aria-pressed="true"] {
+    background: var(--warn-soft);
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+
+  .stage-wrap {
+    padding: 16px 18px 12px;
+    overflow-x: auto;
+  }
+
+  svg#diagram {
+    display: block;
+    width: 100%;
+    min-width: 720px;
+    height: auto;
+  }
+
+  .zone-rect { transition: opacity 320ms var(--ease-std), stroke-width 240ms var(--ease-std); }
+  .node-g {
+    transition: opacity 320ms var(--ease-std), transform 360ms var(--ease-std);
+    cursor: pointer;
+  }
+  .node-g.dim { opacity: 0.36; }
+  .node-g.focus { opacity: 1; }
+
+  .cluster-ghost {
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 340ms var(--ease-std), transform 380ms var(--ease-std);
+    pointer-events: none;
+  }
+  .cluster-on .cluster-ghost {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .edge-base {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .edge-active {
+    fill: none;
+    stroke-width: 2.8;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 680ms var(--ease-std), opacity 240ms var(--ease-std);
+    opacity: 0;
+  }
+  .edge-active.drawn {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .fw-gate {
+    transition: opacity 280ms var(--ease-std), transform 280ms var(--ease-std);
+  }
+  .fw-gate.ping {
+    animation: gatePulse 600ms var(--ease-std);
+  }
+  @keyframes gatePulse {
+    0% { opacity: 1; }
+    40% { opacity: 0.4; }
+    100% { opacity: 1; }
+  }
+
+  .pkt {
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+  .pkt.visible { opacity: 1; }
+
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 18px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+
+  .caption {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--fg);
+    flex: 1;
+    min-width: 240px;
+  }
+  .caption strong { color: var(--accent); }
+  .caption code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--pill-bg);
+  }
+
+  .sec-meter {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .sec-dots { display: inline-flex; gap: 4px; }
+  .sec-dots i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--line);
+    transition: background-color 240ms var(--ease-std);
+  }
+  .sec-dots i.on-1 { background: var(--warn); }
+  .sec-dots i.on-2 { background: var(--accent); }
+  .sec-dots i.on-3 { background: var(--ok); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .edge-active, .node-g, .cluster-ghost, .btn { transition-duration: 0.01ms !important; }
+    .fw-gate.ping { animation: none !important; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap" id="app-root">
+  <div class="shell" id="shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span class="fig-tag">Fig 4</span>
+        <span class="fig-title">Arquitectura de 3 capas físicas (3-Tier) y escalado en clúster</span>
+      </div>
+      <div class="controls" role="group" aria-label="Controles de la arquitectura 3-Tier">
+        <button type="button" class="btn play" id="play-btn" aria-pressed="false" title="Reproducir recorrido completo (2 s entre pasos)">
+          <svg id="play-icon" viewBox="0 0 12 12" aria-hidden="true"><polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon></svg>
+          <span id="play-label">Play</span>
+        </button>
+        <button type="button" class="btn" data-step="0" aria-pressed="true">1. Tier 1 · Web</button>
+        <button type="button" class="btn" data-step="1" aria-pressed="false">2. Tier 2 · App</button>
+        <button type="button" class="btn" data-step="2" aria-pressed="false">3. Tier 3 · BBDD</button>
+        <button type="button" class="btn" data-step="3" aria-pressed="false">4. Respuesta</button>
+        <button type="button" class="btn cluster-toggle" id="cluster-btn" aria-pressed="false" title="Alternar entre servidor único y clúster de varios nodos">Clúster: OFF</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <svg id="diagram" viewBox="0 0 920 316" role="img" aria-labelledby="tier3-title tier3-desc">
+        <title id="tier3-title">Arquitectura física de tres capas (3-Tier) con firewalls y modo clúster</title>
+        <desc id="tier3-desc">Diagrama de red que separa cliente, servidor web en DMZ, servidor de aplicaciones y servidor de base de datos en red privada protegida.</desc>
+        <defs>
+          <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--line)"/>
+          </marker>
+          <marker id="arr-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--warn)"/>
+          </marker>
+          <marker id="arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--accent)"/>
+          </marker>
+          <marker id="arr-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--ok)"/>
+          </marker>
+        </defs>
+
+        <!-- Security Zones (background) -->
+        <rect class="zone-rect" x="208" y="24" width="208" height="248" rx="10" fill="var(--zone-dmz)" stroke="var(--warn)" stroke-opacity="0.45" stroke-dasharray="5,4"/>
+        <rect x="256" y="16" width="112" height="17" rx="3" fill="var(--surface)"/>
+        <text x="312" y="28" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="700" fill="var(--warn)" letter-spacing="0.08em">TIER 1 · DMZ</text>
+
+        <rect class="zone-rect" x="456" y="24" width="208" height="248" rx="10" fill="var(--zone-app)" stroke="var(--accent)" stroke-opacity="0.45" stroke-dasharray="5,4"/>
+        <rect x="498" y="16" width="124" height="17" rx="3" fill="var(--surface)"/>
+        <text x="560" y="28" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="700" fill="var(--accent)" letter-spacing="0.08em">TIER 2 · INTRANET</text>
+
+        <rect class="zone-rect" x="704" y="24" width="200" height="248" rx="10" fill="var(--zone-db)" stroke="var(--ok)" stroke-opacity="0.5" stroke-dasharray="5,4"/>
+        <rect x="742" y="16" width="124" height="17" rx="3" fill="var(--surface)"/>
+        <text x="804" y="28" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="700" fill="var(--ok)" letter-spacing="0.08em">TIER 3 · PRIVADA</text>
+
+        <!-- Security barrier vertical lines (Firewalls / VPN) -->
+        <g class="fw-gate" id="fw-1">
+          <line x1="184" y1="44" x2="184" y2="262" stroke="var(--sec)" stroke-width="1.6" stroke-dasharray="4,4" opacity="0.7"/>
+          <rect x="155" y="264" width="58" height="18" rx="4" fill="var(--sec-soft)" stroke="var(--sec)" stroke-opacity="0.45"/>
+          <text x="184" y="276" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="700" fill="var(--sec)">FIREWALL</text>
+        </g>
+
+        <g class="fw-gate" id="fw-2">
+          <line x1="436" y1="44" x2="436" y2="262" stroke="var(--sec)" stroke-width="1.6" stroke-dasharray="4,4" opacity="0.7"/>
+          <rect x="404" y="264" width="64" height="18" rx="4" fill="var(--sec-soft)" stroke="var(--sec)" stroke-opacity="0.45"/>
+          <text x="436" y="276" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="700" fill="var(--sec)">FW / VPN</text>
+        </g>
+
+        <g class="fw-gate" id="fw-3">
+          <line x1="684" y1="44" x2="684" y2="262" stroke="var(--sec)" stroke-width="1.6" stroke-dasharray="4,4" opacity="0.7"/>
+          <rect x="652" y="264" width="64" height="18" rx="4" fill="var(--sec-soft)" stroke="var(--sec)" stroke-opacity="0.45"/>
+          <text x="684" y="276" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="700" fill="var(--sec)">RED AISL.</text>
+        </g>
+
+        <!-- Base orthogonal connectors (request top y=132, response bottom y=176) -->
+        <path class="edge-base" d="M 142 132 H 232" marker-end="url(#arr-muted)"/>
+        <path class="edge-base" d="M 392 132 H 480" marker-end="url(#arr-muted)"/>
+        <path class="edge-base" d="M 640 132 H 728" marker-end="url(#arr-muted)"/>
+
+        <path class="edge-base" d="M 728 176 H 640" stroke-dasharray="4,3" marker-end="url(#arr-muted)"/>
+        <path class="edge-base" d="M 480 176 H 392" stroke-dasharray="4,3" marker-end="url(#arr-muted)"/>
+        <path class="edge-base" d="M 232 176 H 142" stroke-dasharray="4,3" marker-end="url(#arr-muted)"/>
+
+        <!-- Active animated edges (pathLength=1 for draw-on) -->
+        <path id="e-req-1" class="edge-active" d="M 142 132 H 232" stroke="var(--warn)" pathLength="1" marker-end="url(#arr-warn)"/>
+        <path id="e-req-2" class="edge-active" d="M 392 132 H 480" stroke="var(--accent)" pathLength="1" marker-end="url(#arr-accent)"/>
+        <path id="e-req-3" class="edge-active" d="M 640 132 H 728" stroke="var(--ok)" pathLength="1" marker-end="url(#arr-ok)"/>
+        <path id="e-res-all" class="edge-active" d="M 728 176 H 142" stroke="var(--ok)" pathLength="1" marker-end="url(#arr-ok)"/>
+
+        <!-- Arrow protocol labels on opaque masks -->
+        <rect x="155" y="109" width="60" height="16" rx="3" fill="var(--surface)"/>
+        <text x="185" y="120" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="600" fill="var(--muted)">HTTPS 443</text>
+
+        <rect x="404" y="109" width="64" height="16" rx="3" fill="var(--surface)"/>
+        <text x="436" y="120" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="600" fill="var(--muted)">FastCGI/RPC</text>
+
+        <rect x="655" y="109" width="58" height="16" rx="3" fill="var(--surface)"/>
+        <text x="684" y="120" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" font-weight="600" fill="var(--muted)">SQL 3306</text>
+
+        <rect x="156" y="182" width="58" height="15" rx="3" fill="var(--surface)"/>
+        <text x="185" y="193" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" fill="var(--muted)">HTML/JSON</text>
+
+        <!-- Client Node -->
+        <g class="node-g focus" id="node-client" data-pick="0">
+          <rect x="16" y="100" width="124" height="106" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="1.5"/>
+          <rect x="30" y="114" width="52" height="16" rx="3" fill="var(--pill-bg)"/>
+          <text x="56" y="125" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="700" fill="var(--muted)">CLIENTE</text>
+          <text x="30" y="152" font-size="13.5" font-weight="700" fill="var(--fg)">Navegador</text>
+          <text x="30" y="170" font-size="11" fill="var(--muted)">PC / Móvil</text>
+          <text x="30" y="191" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--muted)">Internet pública</text>
+        </g>
+
+        <!-- Tier 1: Web Server (+ Cluster replicas) -->
+        <g class="node-g focus" id="node-t1" data-pick="0">
+          <!-- Cluster ghost nodes behind/below -->
+          <g class="cluster-ghost">
+            <rect x="242" y="206" width="140" height="48" rx="8" fill="var(--card)" stroke="var(--warn)" stroke-width="1.2" stroke-dasharray="3,2"/>
+            <text x="256" y="226" font-size="11" font-weight="700" fill="var(--fg)">Web #2 · Web #3</text>
+            <text x="256" y="242" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--warn)">Balanceador + réplicas</text>
+          </g>
+          <rect x="234" y="88" width="156" height="108" rx="10" fill="var(--card)" stroke="var(--warn)" stroke-width="1.8"/>
+          <rect x="248" y="102" width="76" height="16" rx="3" fill="var(--warn-soft)"/>
+          <text x="286" y="113" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="700" fill="var(--warn)">HARDWARE #1</text>
+          <text x="248" y="139" font-size="13.5" font-weight="700" fill="var(--fg)">Servidor Web</text>
+          <text x="248" y="158" font-size="11" fill="var(--muted)">Nginx / Apache</text>
+          <text x="248" y="179" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--muted)">Estáticos + proxy TLS</text>
+        </g>
+
+        <!-- Tier 2: App Server (+ Cluster replicas) -->
+        <g class="node-g" id="node-t2" data-pick="1">
+          <g class="cluster-ghost">
+            <rect x="490" y="206" width="140" height="48" rx="8" fill="var(--card)" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="3,2"/>
+            <text x="504" y="226" font-size="11" font-weight="700" fill="var(--fg)">App #2 · App #3</text>
+            <text x="504" y="242" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--accent)">Escalado horizontal</text>
+          </g>
+          <rect x="482" y="88" width="156" height="108" rx="10" fill="var(--card)" stroke="var(--accent)" stroke-width="1.8"/>
+          <rect x="496" y="102" width="76" height="16" rx="3" fill="var(--accent-soft)"/>
+          <text x="534" y="113" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="700" fill="var(--accent)">HARDWARE #2</text>
+          <text x="496" y="139" font-size="13.5" font-weight="700" fill="var(--fg)">Servidor Apps</text>
+          <text x="496" y="158" font-size="11" fill="var(--muted)">PHP-FPM / Tomcat</text>
+          <text x="496" y="179" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--muted)">Lógica de negocio</text>
+        </g>
+
+        <!-- Tier 3: DB Server (+ Cluster replicas) -->
+        <g class="node-g" id="node-t3" data-pick="2">
+          <g class="cluster-ghost">
+            <rect x="738" y="206" width="140" height="48" rx="8" fill="var(--card)" stroke="var(--ok)" stroke-width="1.2" stroke-dasharray="3,2"/>
+            <text x="752" y="226" font-size="11" font-weight="700" fill="var(--fg)">Réplica lectura</text>
+            <text x="752" y="242" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="var(--ok)">Alta disponibilidad</text>
+          </g>
+          <rect x="730" y="88" width="156" height="108" rx="10" fill="var(--card)" stroke="var(--ok)" stroke-width="1.8"/>
+          <rect x="744" y="102" width="76" height="16" rx="3" fill="var(--ok-soft)"/>
+          <text x="782" y="113" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="8.5" font-weight="700" fill="var(--ok)">HARDWARE #3</text>
+          <text x="744" y="139" font-size="13.5" font-weight="700" fill="var(--fg)">Servidor BBDD</text>
+          <text x="744" y="158" font-size="11" fill="var(--muted)">MariaDB / PostgreSQL</text>
+          <text x="744" y="179" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--muted)">Aislada de Internet</text>
+        </g>
+
+        <!-- Protection gradient indicator along bottom -->
+        <text x="208" y="302" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--muted)">← Expuesto a Internet</text>
+        <line x1="340" y1="298" x2="696" y2="298" stroke="var(--line)" stroke-width="1.5" marker-end="url(#arr-ok)"/>
+        <text x="898" y="302" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="700" fill="var(--ok)">Mayor aislamiento y seguridad →</text>
+
+        <!-- Traveling packet dot -->
+        <circle id="pkt-dot" class="pkt" cx="142" cy="132" r="5.5" fill="var(--warn)"/>
+      </svg>
+    </div>
+
+    <div class="legend-bar">
+      <div class="caption" id="caption" aria-live="polite"></div>
+      <div class="sec-meter">
+        <span>Aislamiento</span>
+        <span class="sec-dots" id="sec-dots"><i></i><i></i><i></i></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STEPS = [
+    {
+      focus: ["node-client", "node-t1"],
+      edges: ["e-req-1"],
+      fw: "fw-1",
+      pkt: { x0: 142, y0: 132, x1: 232, y1: 132, color: "var(--warn)" },
+      sec: 1,
+      text: "<strong>1. Tier 1 · Servidor Web (DMZ):</strong> El navegador entra por <code>HTTPS :443</code> atravesando el primer firewall. Este equipo físico atiende ficheros estáticos y actúa como barrera frontal."
+    },
+    {
+      focus: ["node-t1", "node-t2"],
+      edges: ["e-req-1", "e-req-2"],
+      fw: "fw-2",
+      pkt: { x0: 392, y0: 132, x1: 480, y1: 132, color: "var(--accent)" },
+      sec: 2,
+      text: "<strong>2. Tier 2 · Servidor de Aplicaciones:</strong> Si la petición requiere lógica dinámica, el servidor web delega mediante <code>FastCGI / RPC</code> a una máquina separada protegida por firewall interno o VPN."
+    },
+    {
+      focus: ["node-t2", "node-t3"],
+      edges: ["e-req-1", "e-req-2", "e-req-3"],
+      fw: "fw-3",
+      pkt: { x0: 640, y0: 132, x1: 728, y1: 132, color: "var(--ok)" },
+      sec: 3,
+      text: "<strong>3. Tier 3 · Servidor de Base de Datos:</strong> La capa más alejada y protegida. Solo acepta conexiones <code>SQL :3306</code> desde el servidor de aplicaciones; es inaccesible desde Internet."
+    },
+    {
+      focus: ["node-client", "node-t1", "node-t2", "node-t3"],
+      edges: ["e-res-all"],
+      fw: null,
+      pkt: { x0: 728, y0: 176, x1: 142, y1: 176, color: "var(--ok)" },
+      sec: 3,
+      text: "<strong>4. Respuesta de vuelta:</strong> Los datos suben desde la BBDD al servidor de aplicaciones, se genera el <code>HTML / JSON</code> y el servidor web lo devuelve al navegador. Prueba a activar <strong>Clúster</strong> para ver el escalado horizontal."
+    }
+  ];
+
+  const stepBtns = Array.from(document.querySelectorAll("[data-step]"));
+  const playBtn = document.getElementById("play-btn");
+  const playIcon = document.getElementById("play-icon");
+  const playLabel = document.getElementById("play-label");
+  const clusterBtn = document.getElementById("cluster-btn");
+  const shell = document.getElementById("shell");
+  const caption = document.getElementById("caption");
+  const secDots = Array.from(document.querySelectorAll("#sec-dots i"));
+  const pktDot = document.getElementById("pkt-dot");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  let current = 0;
+  let playing = false;
+  let seqTimer = null;
+  let animRaf = null;
+  let clusterOn = false;
+
+  function setPlayUI(on) {
+    playing = on;
+    playBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    playLabel.textContent = on ? "Parar" : "Play";
+    playIcon.innerHTML = on
+      ? '<rect x="2" y="2" width="8" height="8" rx="1"></rect>'
+      : '<polygon points="2.5,1.5 10.5,6 2.5,10.5"></polygon>';
+  }
+
+  function stopPlay() {
+    if (seqTimer) { clearTimeout(seqTimer); seqTimer = null; }
+    if (playing) setPlayUI(false);
+  }
+
+  function animateDot(p, durationMs) {
+    if (animRaf) cancelAnimationFrame(animRaf);
+    if (still.matches) {
+      pktDot.classList.remove("visible");
+      return;
+    }
+    pktDot.setAttribute("fill", p.color);
+    pktDot.classList.add("visible");
+    const t0 = performance.now();
+    function tick(now) {
+      const k = Math.min(1, (now - t0) / durationMs);
+      const e = 1 - Math.pow(1 - k, 3);
+      pktDot.setAttribute("cx", (p.x0 + (p.x1 - p.x0) * e).toFixed(1));
+      pktDot.setAttribute("cy", (p.y0 + (p.y1 - p.y0) * e).toFixed(1));
+      if (k < 1) {
+        animRaf = requestAnimationFrame(tick);
+      } else {
+        pktDot.classList.remove("visible");
+      }
+    }
+    animRaf = requestAnimationFrame(tick);
+  }
+
+  function renderStep(idx) {
+    current = idx;
+    const st = STEPS[idx];
+    stepBtns.forEach((b, i) => b.setAttribute("aria-pressed", i === idx ? "true" : "false"));
+
+    ["node-client", "node-t1", "node-t2", "node-t3"].forEach((id) => {
+      const el = document.getElementById(id);
+      const isFocus = st.focus.includes(id);
+      el.classList.toggle("focus", isFocus);
+      el.classList.toggle("dim", !isFocus);
+    });
+
+    ["e-req-1", "e-req-2", "e-req-3", "e-res-all"].forEach((id) => {
+      const el = document.getElementById(id);
+      el.classList.remove("drawn");
+      if (st.edges.includes(id)) {
+        void el.getBoundingClientRect();
+        el.classList.add("drawn");
+      }
+    });
+
+    if (st.fw) {
+      const fw = document.getElementById(st.fw);
+      fw.classList.remove("ping");
+      void fw.getBoundingClientRect();
+      fw.classList.add("ping");
+    }
+
+    secDots.forEach((d, i) => {
+      d.className = i < st.sec ? "on-" + (i + 1) : "";
+    });
+
+    caption.innerHTML = st.text;
+    animateDot(st.pkt, idx === 3 ? 950 : 680);
+    syncParent();
+  }
+
+  function playFrom(idx) {
+    if (!playing) return;
+    renderStep(idx);
+    const animTime = still.matches ? 0 : (idx === 3 ? 950 : 720);
+    if (idx + 1 < STEPS.length) {
+      seqTimer = setTimeout(() => {
+        seqTimer = null;
+        playFrom(idx + 1);
+      }, animTime + 2000);
+    } else {
+      seqTimer = setTimeout(() => {
+        seqTimer = null;
+        setPlayUI(false);
+      }, animTime + 300);
+    }
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (playing) { stopPlay(); return; }
+    setPlayUI(true);
+    playFrom(0);
+  });
+
+  stepBtns.forEach((b) => {
+    b.addEventListener("click", () => {
+      stopPlay();
+      renderStep(parseInt(b.dataset.step, 10));
+    });
+  });
+
+  document.querySelectorAll("[data-pick]").forEach((g) => {
+    g.addEventListener("click", () => {
+      stopPlay();
+      renderStep(parseInt(g.dataset.pick, 10));
+    });
+  });
+
+  clusterBtn.addEventListener("click", () => {
+    clusterOn = !clusterOn;
+    shell.classList.toggle("cluster-on", clusterOn);
+    clusterBtn.setAttribute("aria-pressed", clusterOn ? "true" : "false");
+    clusterBtn.textContent = clusterOn ? "Clúster: ON" : "Clúster: OFF";
+    if (clusterOn) {
+      caption.innerHTML = "<strong>Clúster en tiers activo:</strong> Cada capa física puede replicarse en múltiples nodos detrás de un balanceador para lograr <strong>tolerancia a fallos</strong> y <strong>escalabilidad horizontal</strong> (3 capas ≠ 3 servidores).";
+    } else {
+      caption.innerHTML = STEPS[current].text;
+    }
+    syncParent();
+  });
+
+  function syncParent() {
+    if (window.parent === window) return;
+    const h = Math.ceil(document.getElementById("app-root").getBoundingClientRect().height);
+    window.parent.postMessage({ type: "anatomy-resize", id: "tier3", height: h }, "*");
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "anatomy-theme" && (e.data.theme === "light" || e.data.theme === "dark")) {
+      document.body.setAttribute("data-theme", e.data.theme);
+      syncParent();
+    }
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncParent).observe(document.getElementById("app-root"));
+  }
+
+  window.addEventListener("load", () => {
+    renderStep(0);
+    syncParent();
+  });
+})();
+</script>
+</body>
+</html>
